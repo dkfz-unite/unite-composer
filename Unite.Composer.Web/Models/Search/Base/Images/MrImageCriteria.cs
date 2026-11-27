@@ -13,13 +13,12 @@ public record MrImageCriteria : ImageCriteria
 
     internal IndicesMrImageCriteria ToIndicesMrCriteria()
     {
-        return new IndicesMrImageCriteria
-        {
-            Id = Id,
-            ReferenceId = ReferenceId,
-            WholeTumor = WholeTumor,
-            ContrastEnhancing = ContrastEnhancing,
-            NonContrastEnhancing = NonContrastEnhancing
-        };
+        var criteria = MapImageFilters<IndicesMrImageCriteria>();
+
+        criteria.WholeTumor = WholeTumor;
+        criteria.ContrastEnhancing = ContrastEnhancing;
+        criteria.NonContrastEnhancing = NonContrastEnhancing;
+
+        return criteria;
     }
 }

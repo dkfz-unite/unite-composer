@@ -4,8 +4,10 @@ using IndicesVariantCriteria = Unite.Indices.Search.Services.Filters.Base.Varian
 
 namespace Unite.Composer.Web.Models.Search.Base.Variants;
 
-public record VariantCriteria : VariantNavCriteria
+public record VariantCriteria
 {
+    public ValuesCriteria<int> Id { get; set; }
+
     public ValuesCriteria<string> Chromosome { get; set; }
     public RangeCriteria<double?> Position { get; set; }
     public RangeCriteria<int?> Length { get; set; }
@@ -18,6 +20,7 @@ public record VariantCriteria : VariantNavCriteria
     protected void MapVariantFilters(IndicesVariantCriteria criteria)
     {
         criteria.Id = Id;
+
         criteria.Chromosome = Chromosome;
         criteria.Position = Position;
         criteria.Length = Length;

@@ -4,8 +4,10 @@ using IndicesProteinCriteria = Unite.Indices.Search.Services.Filters.Base.Protei
 
 namespace Unite.Composer.Web.Models.Search.Base.Proteins;
 
-public record ProteinCriteria : ProteinNavCriteria
+public record ProteinCriteria
 {
+    public ValuesCriteria<int> Id { get; set; }
+
     public ValuesCriteria<string> Symbol { get; set; }
     public ValuesCriteria<string> Accession { get; set; }
     public ValuesCriteria<string> Chromosome { get; set; }
@@ -14,17 +16,18 @@ public record ProteinCriteria : ProteinNavCriteria
     public RangeCriteria<double?> Expression { get; set; }
 
 
-    internal override IndicesProteinCriteria ToIndicesCriteria()
+    internal virtual IndicesProteinCriteria ToIndicesCriteria()
     {
-        var criteria = base.ToIndicesCriteria();
+        return new IndicesProteinCriteria
+        {
+            Id = Id,
 
-        criteria.Symbol = Symbol;
-        criteria.Accession = Accession;
-        criteria.Chromosome = Chromosome;
-        criteria.Position = Position;
+            Symbol = Symbol,
+            Accession = Accession,
+            Chromosome = Chromosome,
+            Position = Position,
 
-        criteria.Expression = Expression;
-
-        return criteria;
+            Expression = Expression
+        };
     }
 }

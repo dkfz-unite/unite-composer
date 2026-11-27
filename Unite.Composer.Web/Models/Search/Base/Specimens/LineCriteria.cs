@@ -21,21 +21,16 @@ public record LineCriteria : SpecimenCriteria
 
     internal IndicesLineCriteria ToIndicesLineCriteria()
     {
-        var criteria = new IndicesLineCriteria
-        {
-            Id = Id,
-            ReferenceId = ReferenceId,
-            CellsSpecies = CellsSpecies,
-            CellsType = CellsType,
-            CultureType = CellsCultureType,
-            Name = Name,
-            Intervention = Intervention,
-            Drug = Drug,
-            Dss = Dss,
-            DssS = DssSelective
-        };
+        var criteria = MapSpecimenFilters<IndicesLineCriteria>();
 
-        MapSpecimenFilters(criteria);
+        criteria.CellsSpecies = CellsSpecies;
+        criteria.CellsType = CellsType;
+        criteria.CultureType = CellsCultureType;
+        criteria.Name = Name;
+        criteria.Intervention = Intervention;
+        criteria.Drug = Drug;
+        criteria.Dss = Dss;
+        criteria.DssS = DssSelective;
 
         return criteria;
     }

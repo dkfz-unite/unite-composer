@@ -4,8 +4,11 @@ using IndicesSpecimenCriteria = Unite.Indices.Search.Services.Filters.Base.Speci
 
 namespace Unite.Composer.Web.Models.Search.Base.Specimens;
 
-public record SpecimenCriteria : SpecimenNavCriteria
+public record SpecimenCriteria
 {
+    public ValuesCriteria<int> Id { get; set; }
+    public ValuesCriteria<string> ReferenceId { get; set; }
+
     public ValuesCriteria<string> Category { get; set; }
     public ValuesCriteria<string> TumorType { get; set; }
     public RangeCriteria<double?> TumorGrade { get; set; }
@@ -24,23 +27,29 @@ public record SpecimenCriteria : SpecimenNavCriteria
     public ValuesCriteria<string> GeneKnockout { get; set; }
 
 
-    protected void MapSpecimenFilters(IndicesSpecimenCriteria criteria)
+    protected TCriteria MapSpecimenFilters<TCriteria>() where TCriteria : IndicesSpecimenCriteria, new()
     {
-        criteria.Category = Category;
-        criteria.TumorType = TumorType;
-        criteria.TumorGrade = TumorGrade;
-        criteria.TumorSuperfamily = TumorSuperfamily;
-        criteria.TumorFamily = TumorFamily;
-        criteria.TumorClass = TumorClass;
-        criteria.TumorSubClass = TumorSubClass;
-        criteria.MgmtStatus = MgmtStatus;
-        criteria.IdhStatus = IdhStatus;
-        criteria.IdhMutation = IdhMutation;
-        criteria.TertStatus = TertStatus;
-        criteria.TertMutation = TertMutation;
-        criteria.ExpressionSubtype = ExpressionSubtype;
-        criteria.MethylationSubtype = MethylationSubtype;
-        criteria.GcimpMethylation = GcimpMethylation;
-        criteria.GeneKnockout = GeneKnockout;
+        return new TCriteria
+        {
+            Id = Id,
+            ReferenceId = ReferenceId,
+
+            Category = Category,
+            TumorType = TumorType,
+            TumorGrade = TumorGrade,
+            TumorSuperfamily = TumorSuperfamily,
+            TumorFamily = TumorFamily,
+            TumorClass = TumorClass,
+            TumorSubClass = TumorSubClass,
+            MgmtStatus = MgmtStatus,
+            IdhStatus = IdhStatus,
+            IdhMutation = IdhMutation,
+            TertStatus = TertStatus,
+            TertMutation = TertMutation,
+            ExpressionSubtype = ExpressionSubtype,
+            MethylationSubtype = MethylationSubtype,
+            GcimpMethylation = GcimpMethylation,
+            GeneKnockout = GeneKnockout
+        };
     }
 }

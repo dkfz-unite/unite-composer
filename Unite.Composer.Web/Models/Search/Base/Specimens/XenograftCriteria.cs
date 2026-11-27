@@ -20,21 +20,16 @@ public record XenograftCriteria : SpecimenCriteria
 
     internal IndicesXenograftCriteria ToIndicesXenograftCriteria()
     {
-        var criteria = new IndicesXenograftCriteria
-        {
-            Id = Id,
-            ReferenceId = ReferenceId,
-            MouseStrain = MouseStrain,
-            SurvivalDays = SurvivalDays,
-            Tumorigenicity = Tumorigenicity,
-            TumorGrowthForm = TumorGrowthForm,
-            Intervention = Intervention,
-            Drug = Drug,
-            Dss = Dss,
-            DssS = DssSelective
-        };
+        var criteria = MapSpecimenFilters<IndicesXenograftCriteria>();
 
-        MapSpecimenFilters(criteria);
+        criteria.MouseStrain = MouseStrain;
+        criteria.SurvivalDays = SurvivalDays;
+        criteria.Tumorigenicity = Tumorigenicity;
+        criteria.TumorGrowthForm = TumorGrowthForm;
+        criteria.Intervention = Intervention;
+        criteria.Drug = Drug;
+        criteria.Dss = Dss;
+        criteria.DssS = DssSelective;
 
         return criteria;
     }

@@ -12,15 +12,10 @@ public record MaterialCriteria : SpecimenCriteria
 
     internal IndicesMaterialCriteria ToIndicesMaterialCriteria()
     {
-        var criteria = new IndicesMaterialCriteria
-        {
-            Id = Id,
-            ReferenceId = ReferenceId,
-            FixationType = FixationType,
-            Source = Source
-        };
+        var criteria = MapSpecimenFilters<IndicesMaterialCriteria>();
 
-        MapSpecimenFilters(criteria);
+        criteria.FixationType = FixationType;
+        criteria.Source = Source;
 
         return criteria;
     }

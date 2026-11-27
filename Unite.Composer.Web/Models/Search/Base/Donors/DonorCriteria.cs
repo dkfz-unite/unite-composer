@@ -4,8 +4,11 @@ using IndicesDonorCriteria = Unite.Indices.Search.Services.Filters.Base.Donors.C
 
 namespace Unite.Composer.Web.Models.Search.Base.Donors;
 
-public record DonorCriteria : DonorNavCriteria
+public record DonorCriteria
 {
+    public ValuesCriteria<int> Id { get; set; }
+    public ValuesCriteria<string> ReferenceId { get; set; }
+
     public ValuesCriteria<string> Sex { get; set; }
     public RangeCriteria<int?> Age { get; set; }
     public ValuesCriteria<string> Diagnosis { get; set; }
@@ -23,26 +26,28 @@ public record DonorCriteria : DonorNavCriteria
     public ValuesCriteria<string> Study { get; set; }
 
 
-    internal override IndicesDonorCriteria ToIndicesCriteria()
+    internal virtual IndicesDonorCriteria ToIndicesCriteria()
     {
-        var criteria = base.ToIndicesCriteria();
+        return new IndicesDonorCriteria
+        {
+            Id = Id,
+            ReferenceId = ReferenceId,
 
-        criteria.Sex = Sex;
-        criteria.Age = Age;
-        criteria.Diagnosis = Diagnosis;
-        criteria.PrimarySite = PrimarySite;
-        criteria.Localization = Localization;
-        criteria.VitalStatus = VitalStatus;
-        criteria.VitalStatusChangeDay = VitalStatusChangeDay;
-        criteria.ProgressionStatus = ProgressionStatus;
-        criteria.ProgressionStatusChangeDay = ProgressionStatusChangeDay;
+            Sex = Sex,
+            Age = Age,
+            Diagnosis = Diagnosis,
+            PrimarySite = PrimarySite,
+            Localization = Localization,
+            VitalStatus = VitalStatus,
+            VitalStatusChangeDay = VitalStatusChangeDay,
+            ProgressionStatus = ProgressionStatus,
+            ProgressionStatusChangeDay = ProgressionStatusChangeDay,
 
-        criteria.Therapy = Therapy;
+            Therapy = Therapy,
 
-        criteria.MtaProtected = MtaProtected;
-        criteria.Project = Project;
-        criteria.Study = Study;
-
-        return criteria;
+            MtaProtected = MtaProtected,
+            Project = Project,
+            Study = Study
+        };
     }
 }

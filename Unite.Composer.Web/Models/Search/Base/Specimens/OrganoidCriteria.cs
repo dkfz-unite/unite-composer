@@ -18,19 +18,14 @@ public record OrganoidCriteria : SpecimenCriteria
 
     internal IndicesOrganoidCriteria ToIndicesOrganoidCriteria()
     {
-        var criteria = new IndicesOrganoidCriteria
-        {
-            Id = Id,
-            ReferenceId = ReferenceId,
-            Medium = Medium,
-            Tumorigenicity = Tumorigenicity,
-            Intervention = Intervention,
-            Drug = Drug,
-            Dss = Dss,
-            DssS = DssSelective
-        };
+        var criteria = MapSpecimenFilters<IndicesOrganoidCriteria>();
 
-        MapSpecimenFilters(criteria);
+        criteria.Medium = Medium;
+        criteria.Tumorigenicity = Tumorigenicity;
+        criteria.Intervention = Intervention;
+        criteria.Drug = Drug;
+        criteria.Dss = Dss;
+        criteria.DssS = DssSelective;
 
         return criteria;
     }

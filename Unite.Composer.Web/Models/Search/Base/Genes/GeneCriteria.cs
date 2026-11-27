@@ -4,8 +4,10 @@ using IndicesGeneCriteria = Unite.Indices.Search.Services.Filters.Base.Genes.Cri
 
 namespace Unite.Composer.Web.Models.Search.Base.Genes;
 
-public record GeneCriteria : GeneNavCriteria
+public record GeneCriteria
 {
+    public ValuesCriteria<int> Id { get; set; }
+
     public ValuesCriteria<string> Symbol { get; set; }
     public ValuesCriteria<string> Biotype { get; set; }
     public ValuesCriteria<string> Chromosome { get; set; }
@@ -14,17 +16,18 @@ public record GeneCriteria : GeneNavCriteria
     public RangeCriteria<double?> Expression { get; set; }
 
 
-    internal override IndicesGeneCriteria ToIndicesCriteria()
+    internal virtual IndicesGeneCriteria ToIndicesCriteria()
     {
-        var criteria = base.ToIndicesCriteria();
+        return new IndicesGeneCriteria
+        {
+            Id = Id,
 
-        criteria.Symbol = Symbol;
-        criteria.Biotype = Biotype;
-        criteria.Chromosome = Chromosome;
-        criteria.Position = Position;
+            Symbol = Symbol,
+            Biotype = Biotype,
+            Chromosome = Chromosome,
+            Position = Position,
 
-        criteria.Expression = Expression;
-
-        return criteria;
+            Expression = Expression
+        };
     }
 }
