@@ -51,6 +51,10 @@ To configure the application, change environment variables in either docker or i
 - `UNITE_GENOME_BUILD` - genome build of the installation, `GRCh37` (default) or `GRCh38`; selects the Ensembl database used for protein annotations.
 - `UNITE_IDENTITY_HOST` - Identity service host, used for project users (`http://identity.unite.net`).
 - `UNITE_FEED_DONORS_HOST` - Donors feed host, used for project reindexing (`http://donors.feed.unite.net`).
+- `UNITE_AI_PROVIDER` - language model provider for the experimental generation of search criteria from natural language (`POST api/criteria/generate`): `claude` or `ollama`; if not set, the endpoint returns 503.
+- `UNITE_AI_MODEL` - model name (`claude-opus-5-5` for Claude, `qwen2.5:14b` for Ollama).
+- `UNITE_AI_API_KEY` - Anthropic API key (Claude only).
+- `UNITE_AI_HOST` - Ollama host (`http://localhost:11434`).
 
 > [!NOTE]
 > For local development purposes we recommend to use **default** values.

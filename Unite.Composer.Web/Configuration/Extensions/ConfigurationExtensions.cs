@@ -4,6 +4,7 @@ using Unite.Composer.Clients.DonorFeed;
 using Unite.Composer.Clients.Ensembl.Configuration.Options;
 using Unite.Composer.Clients.Identity;
 using Unite.Composer.Data;
+using Unite.Composer.Data.Criteria;
 using Unite.Composer.Data.Datasets;
 using Unite.Composer.Data.Omics;
 using Unite.Composer.Data.Omics.Ranges;
@@ -41,6 +42,7 @@ public static class ConfigurationExtensions
         services.AddTransient<GeneDataService>();
         services.AddTransient<SmDataService>();
         services.AddTransient<SubmissionsService>();
+        services.AddTransient<CriteriaGenerationService>();
         services.AddTransient<DatasetsService>();
         services.AddTransient<DatasetService>();
         services.AddTransient<ProjectService>();
@@ -63,6 +65,7 @@ public static class ConfigurationExtensions
         services.AddTransient<IEnsemblOptions, EnsemblOptions>();
         services.AddTransient<IDonorFeedOptions, DonorFeedOptions>();
         services.AddTransient<IIdentityServiceOptions, IdentityServiceOptions>();
+        services.AddTransient<ICriteriaModelOptions, CriteriaModelOptions>();
     }
 
     private static void AddValidation(this IServiceCollection services)
