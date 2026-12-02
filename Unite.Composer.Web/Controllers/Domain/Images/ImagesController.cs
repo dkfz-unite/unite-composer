@@ -7,6 +7,7 @@ using Unite.Composer.Admin.Services;
 using Unite.Composer.Download.Models;
 using Unite.Composer.Download.Services.Tsv;
 using Unite.Composer.Web.Extensions;
+using Unite.Composer.Web.Mcp;
 using Unite.Composer.Web.Models;
 using Unite.Composer.Web.Models.Search;
 using Unite.Composer.Web.Resources.Domain.Images;
@@ -52,7 +53,10 @@ public class ImagesController : DomainController
     [NonAction]
     [McpServerTool(Name = "mr_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(ImagesMcpDescription.Search)]
-    public Task<SearchResult<ImageResource>> SearchMrImages(IHttpContextAccessor http, MrImagesSearchCriteria criteria = null)
+    public Task<SearchResult<ImageResource>> SearchMrImages(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        MrImagesSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -67,7 +71,10 @@ public class ImagesController : DomainController
     [NonAction]
     [McpServerTool(Name = "mr_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(ImagesMcpDescription.Stats)]
-    public Task<ImageDataResource> GetMrImagesStats(IHttpContextAccessor http, MrImagesSearchCriteria criteria = null)
+    public Task<ImageDataResource> GetMrImagesStats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        MrImagesSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 

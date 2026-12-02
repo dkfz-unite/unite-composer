@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using ModelContextProtocol.Server;
 using Unite.Composer.Admin.Services;
 using Unite.Composer.Web.Extensions;
+using Unite.Composer.Web.Mcp;
 using Unite.Composer.Web.Resources.Domain.Variants;
 using Unite.Data.Entities.Tasks.Enums;
 using Unite.Indices.Entities.Variants;
@@ -45,7 +46,10 @@ public class CnvsController : DomainController
     [NonAction]
     [McpServerTool(Name = "cnvs_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(VariantsMcpDescription.CnvsSearch)]
-    public Task<SearchResult<CnvResource>> Search(IHttpContextAccessor http, Models.Search.CnvsSearchCriteria criteria = null)
+    public Task<SearchResult<CnvResource>> Search(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.CnvsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -67,7 +71,10 @@ public class CnvsController : DomainController
     [NonAction]
     [McpServerTool(Name = "cnvs_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(VariantsMcpDescription.CnvsStats)]
-    public Task<VariantDataResource> Stats(IHttpContextAccessor http, Models.Search.CnvsSearchCriteria criteria = null)
+    public Task<VariantDataResource> Stats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.CnvsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 

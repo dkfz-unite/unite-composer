@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Unite.Composer.Web.Models.Extensions;
 using Unite.Composer.Web.Models.Search.Base;
 using Unite.Composer.Web.Models.Search.Base.Donors;
@@ -16,13 +17,28 @@ namespace Unite.Composer.Web.Models.Search;
 
 public abstract record SpecimensSearchCriteria : SearchCriteria
 {
+    [Description("Donor filters, including clinical and project information.")]
     public DonorCriteria Donor { get; set; }
+
+    [Description("Magnetic resonance (MR) image filters.")]
     public MrImageCriteria Mr { get; set; }
+
+    [Description("Gene filters.")]
     public GeneCriteria Gene { get; set; }
+
+    [Description("Protein filters.")]
     public ProteinCriteria Protein { get; set; }
+
+    [Description("Simple mutation (SM) filters.")]
     public SmCriteria Sm { get; set; }
+
+    [Description("Copy number variant (CNV) filters.")]
     public CnvCriteria Cnv { get; set; }
+
+    [Description("Copy number profile filters for chromosome arms.")]
     public CnvpCriteria CnvProfile { get; set; }
+
+    [Description("Structural variant (SV) filters.")]
     public SvCriteria Sv { get; set; }
 
 
@@ -58,6 +74,7 @@ public abstract record SpecimensSearchCriteria : SearchCriteria
 
 public record MaterialsSearchCriteria : SpecimensSearchCriteria
 {
+    [Description("Material specimen filters.")]
     public MaterialsCriteria Material { get; set; }
 
 
@@ -74,6 +91,7 @@ public record MaterialsSearchCriteria : SpecimensSearchCriteria
 
 public record LinesSearchCriteria : SpecimensSearchCriteria
 {
+    [Description("Cell line specimen filters.")]
     public LinesCriteria Line { get; set; }
 
 
@@ -90,6 +108,7 @@ public record LinesSearchCriteria : SpecimensSearchCriteria
 
 public record OrganoidsSearchCriteria : SpecimensSearchCriteria
 {
+    [Description("Organoid specimen filters.")]
     public OrganoidsCriteria Organoid { get; set; }
 
 
@@ -106,6 +125,7 @@ public record OrganoidsSearchCriteria : SpecimensSearchCriteria
 
 public record XenograftsSearchCriteria : SpecimensSearchCriteria
 {
+    [Description("Xenograft specimen filters.")]
     public XenograftsCriteria Xenograft { get; set; }
 
 
@@ -122,6 +142,7 @@ public record XenograftsSearchCriteria : SpecimensSearchCriteria
 
 public record MaterialsNestedSearchCriteria : SearchCriteria
 {
+    [Description("Material specimen filters.")]
     public MaterialCriteria Material { get; set; }
 
 
@@ -138,6 +159,7 @@ public record MaterialsNestedSearchCriteria : SearchCriteria
 
 public record LinesNestedSearchCriteria : SearchCriteria
 {
+    [Description("Cell line specimen filters.")]
     public LineCriteria Line { get; set; }
 
 
@@ -154,6 +176,7 @@ public record LinesNestedSearchCriteria : SearchCriteria
 
 public record OrganoidsNestedSearchCriteria : SearchCriteria
 {
+    [Description("Organoid specimen filters.")]
     public OrganoidCriteria Organoid { get; set; }
 
 
@@ -170,6 +193,7 @@ public record OrganoidsNestedSearchCriteria : SearchCriteria
 
 public record XenograftsNestedSearchCriteria : SearchCriteria
 {
+    [Description("Xenograft specimen filters.")]
     public XenograftCriteria Xenograft { get; set; }
 
 

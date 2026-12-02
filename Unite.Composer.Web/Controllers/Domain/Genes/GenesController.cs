@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using ModelContextProtocol.Server;
 using Unite.Composer.Admin.Services;
 using Unite.Composer.Web.Extensions;
+using Unite.Composer.Web.Mcp;
 using Unite.Composer.Web.Resources.Domain.Genes;
 using Unite.Indices.Entities.Genes;
 using Unite.Indices.Search.Engine.Queries;
@@ -42,7 +43,10 @@ public class GenesController : DomainController
     [NonAction]
     [McpServerTool(Name = "genes_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(GenesMcpDescription.Search)]
-    public Task<SearchResult<GeneResource>> Genes(IHttpContextAccessor http, Models.Search.GenesSearchCriteria criteria = null)
+    public Task<SearchResult<GeneResource>> Genes(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.GenesSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -62,7 +66,10 @@ public class GenesController : DomainController
     [NonAction]
     [McpServerTool(Name = "genes_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(GenesMcpDescription.Stats)]
-    public Task<GeneDataResource> Stats(IHttpContextAccessor http, Models.Search.GenesSearchCriteria criteria = null)
+    public Task<GeneDataResource> Stats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.GenesSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 

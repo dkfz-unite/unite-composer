@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Unite.Composer.Web.Models.Extensions;
 using Unite.Composer.Web.Models.Search.Base.Donors;
 using Unite.Composer.Web.Models.Search.Base.Genes;
@@ -15,13 +16,28 @@ namespace Unite.Composer.Web.Models.Search;
 
 public abstract record ImagesSearchCriteria : SearchCriteria
 {
+    [Description("Donor filters, including clinical and project information.")]
     public DonorCriteria Donor { get; set; }
+
+    [Description("Material specimen filters.")]
     public MaterialCriteria Material { get; set; }
+
+    [Description("Gene filters.")]
     public GeneCriteria Gene { get; set; }
+
+    [Description("Protein filters.")]
     public ProteinCriteria Protein { get; set; }
+
+    [Description("Simple mutation (SM) filters.")]
     public SmCriteria Sm { get; set; }
+
+    [Description("Copy number variant (CNV) filters.")]
     public CnvCriteria Cnv { get; set; }
+
+    [Description("Copy number profile filters for chromosome arms.")]
     public CnvpCriteria CnvProfile { get; set; }
+
+    [Description("Structural variant (SV) filters.")]
     public SvCriteria Sv { get; set; }
 
 
@@ -44,6 +60,7 @@ public abstract record ImagesSearchCriteria : SearchCriteria
 
 public record MrImagesSearchCriteria : ImagesSearchCriteria
 {
+    [Description("Magnetic resonance (MR) image filters.")]
     public MrImagesCriteria Mr { get; set; }
 
 
@@ -65,6 +82,7 @@ public record MrImagesSearchCriteria : ImagesSearchCriteria
 
 public record MrImagesNestedSearchCriteria : SearchCriteria
 {
+    [Description("Magnetic resonance (MR) image filters.")]
     public MrImageCriteria Mr { get; set; }
 
 

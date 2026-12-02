@@ -6,6 +6,7 @@ using ModelContextProtocol.Server;
 using Unite.Composer.Admin.Services;
 using Unite.Composer.Download.Services.Tsv;
 using Unite.Composer.Web.Extensions;
+using Unite.Composer.Web.Mcp;
 using Unite.Composer.Web.Models;
 using Unite.Composer.Web.Models.Search;
 using Unite.Composer.Web.Resources.Domain.Basic;
@@ -55,7 +56,10 @@ public class DonorsController : DomainController
     [NonAction]
     [McpServerTool(Name = "search_donors", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(DonorsMcpDescription.Search)]
-    public Task<SearchResult<DonorResource>> Search(IHttpContextAccessor http, DonorsSearchCriteria criteria = null)
+    public Task<SearchResult<DonorResource>> Search(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        DonorsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -73,7 +77,10 @@ public class DonorsController : DomainController
     [NonAction]
     [McpServerTool(Name = "donors_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(DonorsMcpDescription.Stats)]
-    public Task<DataResource> Stats(IHttpContextAccessor http, DonorsSearchCriteria criteria = null)
+    public Task<DataResource> Stats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        DonorsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 

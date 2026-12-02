@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using ModelContextProtocol.Server;
 using Unite.Composer.Admin.Services;
 using Unite.Composer.Web.Extensions;
+using Unite.Composer.Web.Mcp;
 using Unite.Composer.Web.Resources.Domain.Variants;
 using Unite.Data.Entities.Tasks.Enums;
 using Unite.Indices.Entities.Variants;
@@ -45,7 +46,10 @@ public class SmsController : DomainController
     [NonAction]
     [McpServerTool(Name = "sms_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(VariantsMcpDescription.SmsSearch)]
-    public Task<SearchResult<SmResource>> Search(IHttpContextAccessor http, Models.Search.SmsSearchCriteria criteria = null)
+    public Task<SearchResult<SmResource>> Search(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.SmsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -67,7 +71,10 @@ public class SmsController : DomainController
     [NonAction]
     [McpServerTool(Name = "sms_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(VariantsMcpDescription.SmsStats)]
-    public Task<VariantDataResource> Stats(IHttpContextAccessor http, Models.Search.SmsSearchCriteria criteria = null)
+    public Task<VariantDataResource> Stats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.SmsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 

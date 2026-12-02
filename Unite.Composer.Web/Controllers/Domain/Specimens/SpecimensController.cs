@@ -7,6 +7,7 @@ using Unite.Composer.Admin.Services;
 using Unite.Composer.Download.Models;
 using Unite.Composer.Download.Services.Tsv;
 using Unite.Composer.Web.Extensions;
+using Unite.Composer.Web.Mcp;
 using Unite.Composer.Web.Models;
 using Unite.Composer.Web.Models.Search;
 using Unite.Composer.Web.Resources.Domain.Specimens;
@@ -61,7 +62,10 @@ public class SpecimensController : DomainController
     [NonAction]
     [McpServerTool(Name = "materials_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(SpecimensMcpDescription.MaterialsSearch)]
-    public Task<SearchResult<SpecimenResource>> SearchMaterials(IHttpContextAccessor http, MaterialsSearchCriteria criteria = null)
+    public Task<SearchResult<SpecimenResource>> SearchMaterials(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        MaterialsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -71,7 +75,10 @@ public class SpecimensController : DomainController
     [NonAction]
     [McpServerTool(Name = "lines_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(SpecimensMcpDescription.LinesSearch)]
-    public Task<SearchResult<SpecimenResource>> SearchLines(IHttpContextAccessor http, LinesSearchCriteria criteria = null)
+    public Task<SearchResult<SpecimenResource>> SearchLines(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        LinesSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -81,7 +88,10 @@ public class SpecimensController : DomainController
     [NonAction]
     [McpServerTool(Name = "organoids_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(SpecimensMcpDescription.OrganoidsSearch)]
-    public Task<SearchResult<SpecimenResource>> SearchOrganoids(IHttpContextAccessor http, OrganoidsSearchCriteria criteria = null)
+    public Task<SearchResult<SpecimenResource>> SearchOrganoids(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        OrganoidsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -91,7 +101,10 @@ public class SpecimensController : DomainController
     [NonAction]
     [McpServerTool(Name = "xenografts_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(SpecimensMcpDescription.XenograftsSearch)]
-    public Task<SearchResult<SpecimenResource>> SearchXenografts(IHttpContextAccessor http, XenograftsSearchCriteria criteria = null)
+    public Task<SearchResult<SpecimenResource>> SearchXenografts(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        XenograftsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -119,7 +132,10 @@ public class SpecimensController : DomainController
     [NonAction]
     [McpServerTool(Name = "materials_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(SpecimensMcpDescription.MaterialsStats)]
-    public Task<SpecimenDataResource> GetMaterialsStats(IHttpContextAccessor http, MaterialsSearchCriteria criteria = null)
+    public Task<SpecimenDataResource> GetMaterialsStats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        MaterialsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -129,7 +145,10 @@ public class SpecimensController : DomainController
     [NonAction]
     [McpServerTool(Name = "lines_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(SpecimensMcpDescription.LinesStats)]
-    public Task<SpecimenDataResource> GetLinesStats(IHttpContextAccessor http, LinesSearchCriteria criteria = null)
+    public Task<SpecimenDataResource> GetLinesStats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        LinesSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -139,7 +158,10 @@ public class SpecimensController : DomainController
     [NonAction]
     [McpServerTool(Name = "organoids_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(SpecimensMcpDescription.OrganoidsStats)]
-    public Task<SpecimenDataResource> GetOrganoidsStats(IHttpContextAccessor http, OrganoidsSearchCriteria criteria = null)
+    public Task<SpecimenDataResource> GetOrganoidsStats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        OrganoidsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -149,7 +171,10 @@ public class SpecimensController : DomainController
     [NonAction]
     [McpServerTool(Name = "xenografts_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(SpecimensMcpDescription.XenograftsStats)]
-    public Task<SpecimenDataResource> GetXenograftsStats(IHttpContextAccessor http, XenograftsSearchCriteria criteria = null)
+    public Task<SpecimenDataResource> GetXenograftsStats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        XenograftsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 

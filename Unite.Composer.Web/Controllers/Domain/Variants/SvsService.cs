@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using ModelContextProtocol.Server;
 using Unite.Composer.Admin.Services;
 using Unite.Composer.Web.Extensions;
+using Unite.Composer.Web.Mcp;
 using Unite.Composer.Web.Resources.Domain.Variants;
 using Unite.Data.Entities.Tasks.Enums;
 using Unite.Indices.Entities.Variants;
@@ -45,7 +46,10 @@ public class SvsController : DomainController
     [NonAction]
     [McpServerTool(Name = "svs_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(VariantsMcpDescription.SvsSearch)]
-    public Task<SearchResult<SvResource>> Search(IHttpContextAccessor http, Models.Search.SvsSearchCriteria criteria = null)
+    public Task<SearchResult<SvResource>> Search(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.SvsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -67,7 +71,10 @@ public class SvsController : DomainController
     [NonAction]
     [McpServerTool(Name = "svs_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(VariantsMcpDescription.SvsStats)]
-    public Task<VariantDataResource> Stats(IHttpContextAccessor http, Models.Search.SvsSearchCriteria criteria = null)
+    public Task<VariantDataResource> Stats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.SvsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 

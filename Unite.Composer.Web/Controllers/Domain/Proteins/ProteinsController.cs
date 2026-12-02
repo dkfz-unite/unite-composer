@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using ModelContextProtocol.Server;
 using Unite.Composer.Admin.Services;
 using Unite.Composer.Web.Extensions;
+using Unite.Composer.Web.Mcp;
 using Unite.Composer.Web.Resources.Domain.Proteins;
 using Unite.Indices.Entities.Proteins;
 using Unite.Indices.Search.Engine.Queries;
@@ -42,7 +43,10 @@ public class ProteinsController : DomainController
     [NonAction]
     [McpServerTool(Name = "proteins_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(ProteinsMcpDescription.Search)]
-    public Task<SearchResult<ProteinResource>> Proteins(IHttpContextAccessor http, Models.Search.ProteinsSearchCriteria criteria = null)
+    public Task<SearchResult<ProteinResource>> Proteins(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.ProteinsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
@@ -62,7 +66,10 @@ public class ProteinsController : DomainController
     [NonAction]
     [McpServerTool(Name = "proteins_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
     [Description(ProteinsMcpDescription.Stats)]
-    public Task<ProteinDataResource> Stats(IHttpContextAccessor http, Models.Search.ProteinsSearchCriteria criteria = null)
+    public Task<ProteinDataResource> Stats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.ProteinsSearchCriteria criteria = null)
     {
         UseHttpContext(http);
 
