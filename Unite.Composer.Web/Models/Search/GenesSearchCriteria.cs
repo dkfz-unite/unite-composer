@@ -45,3 +45,18 @@ public record GenesSearchCriteria : SearchCriteria
         return criteria;
     }
 }
+
+public record GenesNestedSearchCriteria : SearchCriteria
+{
+    public GeneCriteria Gene { get; set; }
+
+
+    internal override IndicesSearchCriteria ToIndicesCriteria()
+    {
+        var criteria = base.ToIndicesCriteria();
+
+        criteria.Gene = Gene?.ToIndicesCriteria();
+
+        return criteria;
+    }
+}

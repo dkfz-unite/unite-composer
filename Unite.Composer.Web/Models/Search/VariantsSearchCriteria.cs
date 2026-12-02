@@ -82,3 +82,48 @@ public record SvsSearchCriteria : VariantsSearchCriteria
         return criteria;
     }
 }
+
+public record SmsNestedSearchCriteria : SearchCriteria
+{
+    public SmCriteria Sm { get; set; }
+
+
+    internal override IndicesSearchCriteria ToIndicesCriteria()
+    {
+        var criteria = base.ToIndicesCriteria();
+
+        criteria.Sm = Sm?.ToIndicesCriteria();
+
+        return criteria;
+    }
+}
+
+public record CnvsNestedSearchCriteria : SearchCriteria
+{
+    public CnvCriteria Cnv { get; set; }
+
+
+    internal override IndicesSearchCriteria ToIndicesCriteria()
+    {
+        var criteria = base.ToIndicesCriteria();
+
+        criteria.Cnv = Cnv?.ToIndicesCriteria();
+
+        return criteria;
+    }
+}
+
+public record SvsNestedSearchCriteria : SearchCriteria
+{
+    public SvCriteria Sv { get; set; }
+
+
+    internal override IndicesSearchCriteria ToIndicesCriteria()
+    {
+        var criteria = base.ToIndicesCriteria();
+
+        criteria.Sv = Sv?.ToIndicesCriteria();
+
+        return criteria;
+    }
+}

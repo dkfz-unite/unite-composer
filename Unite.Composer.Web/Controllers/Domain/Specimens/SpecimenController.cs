@@ -10,6 +10,7 @@ using Unite.Composer.Web.Resources.Domain.Genes;
 using Unite.Composer.Web.Resources.Domain.Specimens;
 using Unite.Composer.Web.Resources.Domain.Variants;
 using Unite.Composer.Web.Models;
+using Unite.Composer.Web.Models.Search;
 using Unite.Indices.Entities.Basic.Specimens.Constants;
 using Unite.Indices.Search.Engine.Queries;
 using Unite.Indices.Search.Services;
@@ -86,45 +87,37 @@ public class SpecimenController : DomainController
     }
 
     [HttpPost("{id}/genes")]
-    public async Task<IActionResult> Genes(int id, [FromBody]SearchCriteria searchCriteria)
+    public async Task<IActionResult> Genes(int id, [FromBody] GenesNestedSearchCriteria searchCriteria)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        criteria.Specimen = (criteria.Specimen ?? new SpecimensCriteria()) with { Id = new ValuesCriteria<int>([id]) };
-
-        var result = await _genesSearchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var criteria = searchCriteria ?? new GenesNestedSearchCriteria();
+        var result = await SearchRelated(id, criteria, _genesSearchService);
 
         return Ok(From(result));
     }
 
     [HttpPost("{id}/variants/sm")]
-    public async Task<IActionResult> Sms(int id, [FromBody]SearchCriteria searchCriteria)
+    public async Task<IActionResult> Sms(int id, [FromBody] SmsNestedSearchCriteria searchCriteria)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        criteria.Specimen = (criteria.Specimen ?? new SpecimensCriteria()) with { Id = new ValuesCriteria<int>([id]) };
-
-        var result = await _smsSearchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var criteria = searchCriteria ?? new SmsNestedSearchCriteria();
+        var result = await SearchRelated(id, criteria, _smsSearchService);
 
         return Ok(From(result));
     }
 
     [HttpPost("{id}/variants/cnv")]
-    public async Task<IActionResult> Cnvs(int id, [FromBody]SearchCriteria searchCriteria)
+    public async Task<IActionResult> Cnvs(int id, [FromBody] CnvsNestedSearchCriteria searchCriteria)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        criteria.Specimen = (criteria.Specimen ?? new SpecimensCriteria()) with { Id = new ValuesCriteria<int>([id]) };
-
-        var result = await _cnvsSearchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var criteria = searchCriteria ?? new CnvsNestedSearchCriteria();
+        var result = await SearchRelated(id, criteria, _cnvsSearchService);
 
         return Ok(From(result));
     }
 
     [HttpPost("{id}/variants/sv")]
-    public async Task<IActionResult> Svs(int id, [FromBody]SearchCriteria searchCriteria)
+    public async Task<IActionResult> Svs(int id, [FromBody] SvsNestedSearchCriteria searchCriteria)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        criteria.Specimen = (criteria.Specimen ?? new SpecimensCriteria()) with { Id = new ValuesCriteria<int>([id]) };
-
-        var result = await _svsSearchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var criteria = searchCriteria ?? new SvsNestedSearchCriteria();
+        var result = await SearchRelated(id, criteria, _svsSearchService);
 
         return Ok(From(result));
     }
@@ -154,6 +147,16 @@ public class SpecimenController : DomainController
         return new EmptyResult();
     }
     
+
+    private Task<SearchResult<T>> SearchRelated<T>(int id, Models.Search.SearchCriteria searchCriteria, ISearchService<T> searchService) where T : class
+    {
+        var criteria = searchCriteria.ToIndicesCriteria();
+        criteria.Specimen = new SpecimensCriteria { Id = new ValuesCriteria<int>([id]) };
+
+        var personalCriteria = new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria);
+
+        return searchService.Search(personalCriteria);
+    }
 
     private static SpecimenResource From(SpecimenIndex index)
     {
@@ -201,15 +204,15 @@ public class SpecimenController : DomainController
         };
     }
 
-    private static Unite.Data.Entities.Specimens.Enums.SpecimenType Convert(string type)
-    {
-        return type switch
-        {
-            SpecimenType.Material => Unite.Data.Entities.Specimens.Enums.SpecimenType.Material,
-            SpecimenType.Line => Unite.Data.Entities.Specimens.Enums.SpecimenType.Line,
-            SpecimenType.Organoid => Unite.Data.Entities.Specimens.Enums.SpecimenType.Organoid,
-            SpecimenType.Xenograft => Unite.Data.Entities.Specimens.Enums.SpecimenType.Xenograft,
-            _ => throw new InvalidOperationException("Unknown specimen type")
-        };
-    }
+    // private static Unite.Data.Entities.Specimens.Enums.SpecimenType Convert(string type)
+    // {
+    //     return type switch
+    //     {
+    //         SpecimenType.Material => Unite.Data.Entities.Specimens.Enums.SpecimenType.Material,
+    //         SpecimenType.Line => Unite.Data.Entities.Specimens.Enums.SpecimenType.Line,
+    //         SpecimenType.Organoid => Unite.Data.Entities.Specimens.Enums.SpecimenType.Organoid,
+    //         SpecimenType.Xenograft => Unite.Data.Entities.Specimens.Enums.SpecimenType.Xenograft,
+    //         _ => throw new InvalidOperationException("Unknown specimen type")
+    //     };
+    // }
 }

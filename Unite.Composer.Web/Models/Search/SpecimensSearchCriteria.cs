@@ -43,7 +43,7 @@ public abstract record SpecimensSearchCriteria : SearchCriteria
     }
 
 
-    protected static IndicesSpecimensCriteria CreateSpecimenCriteria(string type, IDataCriteria data)
+    internal static IndicesSpecimensCriteria CreateSpecimenCriteria(string type, IDataCriteria data = null)
     {
         var criteria = new IndicesSpecimensCriteria
         {
@@ -115,6 +115,70 @@ public record XenograftsSearchCriteria : SpecimensSearchCriteria
 
         criteria.Xenograft = Xenograft?.ToIndicesXenograftCriteria();
         criteria.Specimen = CreateSpecimenCriteria(SpecimenType.Xenograft, Xenograft);
+
+        return criteria;
+    }
+}
+
+public record MaterialsNestedSearchCriteria : SearchCriteria
+{
+    public MaterialCriteria Material { get; set; }
+
+
+    internal override IndicesSearchCriteria ToIndicesCriteria()
+    {
+        var criteria = base.ToIndicesCriteria();
+
+        criteria.Material = Material?.ToIndicesMaterialCriteria();
+        criteria.Specimen = SpecimensSearchCriteria.CreateSpecimenCriteria(SpecimenType.Material);
+
+        return criteria;
+    }
+}
+
+public record LinesNestedSearchCriteria : SearchCriteria
+{
+    public LineCriteria Line { get; set; }
+
+
+    internal override IndicesSearchCriteria ToIndicesCriteria()
+    {
+        var criteria = base.ToIndicesCriteria();
+
+        criteria.Line = Line?.ToIndicesLineCriteria();
+        criteria.Specimen = SpecimensSearchCriteria.CreateSpecimenCriteria(SpecimenType.Line);
+
+        return criteria;
+    }
+}
+
+public record OrganoidsNestedSearchCriteria : SearchCriteria
+{
+    public OrganoidCriteria Organoid { get; set; }
+
+
+    internal override IndicesSearchCriteria ToIndicesCriteria()
+    {
+        var criteria = base.ToIndicesCriteria();
+
+        criteria.Organoid = Organoid?.ToIndicesOrganoidCriteria();
+        criteria.Specimen = SpecimensSearchCriteria.CreateSpecimenCriteria(SpecimenType.Organoid);
+
+        return criteria;
+    }
+}
+
+public record XenograftsNestedSearchCriteria : SearchCriteria
+{
+    public XenograftCriteria Xenograft { get; set; }
+
+
+    internal override IndicesSearchCriteria ToIndicesCriteria()
+    {
+        var criteria = base.ToIndicesCriteria();
+
+        criteria.Xenograft = Xenograft?.ToIndicesXenograftCriteria();
+        criteria.Specimen = SpecimensSearchCriteria.CreateSpecimenCriteria(SpecimenType.Xenograft);
 
         return criteria;
     }

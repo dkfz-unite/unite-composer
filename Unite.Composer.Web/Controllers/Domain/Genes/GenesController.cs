@@ -1,5 +1,7 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.ComponentModel;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ModelContextProtocol.Server;
 using Unite.Composer.Admin.Services;
 using Unite.Composer.Web.Extensions;
 using Unite.Composer.Web.Resources.Domain.Genes;
@@ -13,6 +15,7 @@ namespace Unite.Composer.Web.Controllers.Domain.Genes;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
+[McpServerToolType]
 public class GenesController : DomainController
 {
     private readonly ISearchService<GeneIndex> _searchService;
@@ -29,27 +32,51 @@ public class GenesController : DomainController
 
 
     [HttpPost("")]
-    public async Task<IActionResult> Genes([FromBody] SearchCriteria searchCriteria)
+    public async Task<SearchResult<GeneResource>> Genes([FromBody] SearchCriteria searchCriteria)
     {
         var result = await _searchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), searchCriteria));
 
-        return Ok(From(result));
+        return From(result);
+    }
+
+    [NonAction]
+    [McpServerTool(Name = "genes_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
+    [Description(GenesMcpDescription.Search)]
+    public Task<SearchResult<GeneResource>> Genes(IHttpContextAccessor http, Models.Search.GenesSearchCriteria criteria = null)
+    {
+        UseHttpContext(http);
+
+        var searchCriteria = (criteria ?? new Models.Search.GenesSearchCriteria()).ToIndicesCriteria();
+
+        return Genes(searchCriteria);
     }
 
     [HttpPost("stats")]
-    public async Task<IActionResult> Stats([FromBody] SearchCriteria searchCriteria)
+    public async Task<GeneDataResource> Stats([FromBody] SearchCriteria searchCriteria)
     {
         var stats = await _searchService.Stats(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), searchCriteria));
 
-        return Ok(new GeneDataResource(stats));
+        return new GeneDataResource(stats);
+    }
+
+    [NonAction]
+    [McpServerTool(Name = "genes_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
+    [Description(GenesMcpDescription.Stats)]
+    public Task<GeneDataResource> Stats(IHttpContextAccessor http, Models.Search.GenesSearchCriteria criteria = null)
+    {
+        UseHttpContext(http);
+
+        var searchCriteria = (criteria ?? new Models.Search.GenesSearchCriteria()).ToIndicesCriteria();
+
+        return Stats(searchCriteria);
     }
 
     [HttpGet("status")]
-    public async Task<IActionResult> Status()
+    [McpServerTool(Name = "genes_status", ReadOnly = true, Idempotent = true)]
+    [Description(GenesMcpDescription.Status)]
+    public Task<bool> Status()
     {
-        var status = await _taskStatsService.GetStatus(Unite.Data.Entities.Tasks.Enums.IndexingTaskType.Gene);
-
-        return Ok(status);
+        return _taskStatsService.GetStatus(Unite.Data.Entities.Tasks.Enums.IndexingTaskType.Gene);
     }
 
 

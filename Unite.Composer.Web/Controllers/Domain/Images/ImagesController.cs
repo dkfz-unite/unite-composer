@@ -1,23 +1,28 @@
-﻿using System.IO.Compression;
+﻿using System.ComponentModel;
+using System.IO.Compression;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ModelContextProtocol.Server;
 using Unite.Composer.Admin.Services;
+using Unite.Composer.Download.Models;
 using Unite.Composer.Download.Services.Tsv;
 using Unite.Composer.Web.Extensions;
 using Unite.Composer.Web.Models;
+using Unite.Composer.Web.Models.Search;
 using Unite.Composer.Web.Resources.Domain.Images;
-using Unite.Indices.Entities.Basic.Images.Constants;
+using Unite.Indices.Entities;
 using Unite.Indices.Entities.Images;
 using Unite.Indices.Search.Engine.Queries;
 using Unite.Indices.Search.Services;
-using Unite.Indices.Search.Services.Filters.Base.Images.Criteria;
-using Unite.Indices.Search.Services.Filters.Criteria;
+
+using PersonalSearchCriteria = Unite.Indices.Search.Services.Filters.Criteria.PersonalSearchCriteria;
 
 namespace Unite.Composer.Web.Controllers.Domain.Images;
 
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
+[McpServerToolType]
 public class ImagesController : DomainController
 {
     private readonly ISearchService<ImageIndex> _searchService;
@@ -36,57 +41,90 @@ public class ImagesController : DomainController
     }
 
 
-    [HttpPost("{type}")]
-    public async Task<IActionResult> Search(string type, [FromBody]SearchCriteria searchCriteria)
+    [HttpPost("mr")]
+    public Task<SearchResult<ImageResource>> SearchMrImages([FromBody] MrImagesSearchCriteria searchCriteria)
+        => Search(searchCriteria ?? new MrImagesSearchCriteria());
+
+    // [HttpPost("ct")]
+    // public Task<SearchResult<ImageResource>> SearchCtImages([FromBody] CtImagesSearchCriteria searchCriteria)
+    //     => Search(searchCriteria ?? new CtImagesSearchCriteria());
+
+    [NonAction]
+    [McpServerTool(Name = "mr_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
+    [Description(ImagesMcpDescription.Search)]
+    public Task<SearchResult<ImageResource>> SearchMrImages(IHttpContextAccessor http, MrImagesSearchCriteria criteria = null)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        Reassign(ref criteria, type);
+        UseHttpContext(http);
 
-        criteria.Image = (criteria.Image ?? new ImagesCriteria()) with { ImageType = new ValuesCriteria<string>(DetectImageType(type)) };
+        return SearchMrImages(criteria);
+    }
 
+
+    [HttpPost("mr/stats")]
+    public Task<ImageDataResource> GetMrImagesStats([FromBody] MrImagesSearchCriteria searchCriteria)
+        => Stats(searchCriteria ?? new MrImagesSearchCriteria());
+
+    [NonAction]
+    [McpServerTool(Name = "mr_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
+    [Description(ImagesMcpDescription.Stats)]
+    public Task<ImageDataResource> GetMrImagesStats(IHttpContextAccessor http, MrImagesSearchCriteria criteria = null)
+    {
+        UseHttpContext(http);
+
+        return GetMrImagesStats(criteria);
+    }
+
+
+    [HttpPost("mr/data")]
+    public Task<IActionResult> DownloadMrImages([FromBody] BulkDownloadModel<MrImagesSearchCriteria> model)
+        => Data(model.Criteria ?? new MrImagesSearchCriteria(), model.Data);
+
+    [HttpGet("{type}/status")]
+    [McpServerTool(Name = "mr_status", ReadOnly = true, Idempotent = true)]
+    [Description(ImagesMcpDescription.Status)]
+    public Task<bool> Status()
+    {
+        return _taskStatsService.GetStatus(Unite.Data.Entities.Tasks.Enums.IndexingTaskType.Image);
+    }
+
+
+    private async Task<SearchResult<ImageResource>> Search(ImagesSearchCriteria searchCriteria)
+    {
+        var criteria = searchCriteria.ToIndicesCriteria();
         var result = await _searchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
 
-        return Ok(From(result));
+        return From(result);
     }
 
-    [HttpPost("{type}/stats")]
-    public async Task<IActionResult> Stats(string type, [FromBody]SearchCriteria searchCriteria)
+    private async Task<ImageDataResource> Stats(ImagesSearchCriteria searchCriteria)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        Reassign(ref criteria, type);
+        var stats = await GetStats(searchCriteria);
 
-        var stats = await _searchService.Stats(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
-
-        return Ok(new ImageDataResource(stats));
+        return new ImageDataResource(stats);
     }
 
-    [HttpPost("{type}/data")]
-    public async Task<IActionResult> Data(string type, [FromBody] BulkDownloadModel model)
+    private async Task<IActionResult> Data(ImagesSearchCriteria searchCriteria, DataTypesCriteria data)
     {
         Response.Headers.Append("Content-Disposition", "attachment; filename=\"data.zip\"");
         Response.ContentType = "application/zip";
 
-        var criteria = model.Criteria ?? new SearchCriteria();
-        Reassign(ref criteria, type);
-
-        var stats = await _searchService.Stats(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var stats = await GetStats(searchCriteria);
         var originalIds = stats.Keys.Cast<int>().ToArray();
 
         using var stream = Response.BodyWriter.AsStream();
         using var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
-        await _tsvDownloadService.Download(originalIds, model.Data, archive);
-        
+        await _tsvDownloadService.Download(originalIds, data, archive);
+
         return new EmptyResult();
     }
 
-    [HttpGet("{type}/status")]
-    public async Task<IActionResult> Status(string type)
+    private Task<IReadOnlyDictionary<object, DataIndex>> GetStats(ImagesSearchCriteria searchCriteria)
     {
-        var status = await _taskStatsService.GetStatus(Unite.Data.Entities.Tasks.Enums.IndexingTaskType.Image);
+        var criteria = searchCriteria.ToIndicesCriteria();
+        var personalCriteria = new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria);
 
-        return Ok(status);
+        return _searchService.Stats(personalCriteria);
     }
-
 
     private static SearchResult<ImageResource> From(SearchResult<ImageIndex> searchResult)
     {
@@ -96,32 +134,4 @@ public class ImagesController : DomainController
             Rows = searchResult.Rows.Select(index => new ImageResource(index)).ToArray()
         };
     }
-
-    private static void Reassign(ref SearchCriteria searchCriteria, string type)
-    {
-        // TODO: Find a better way to use data filters without reassignment
-
-        var comparison = StringComparison.InvariantCultureIgnoreCase;
-
-        if (type.Equals(ImageType.MR, comparison))
-            AssignFrom(ref searchCriteria, searchCriteria.Mr, type);
-        // else if (type.Equals(ImageType.CT, comparison))
-        //     AssignFrom(ref searchCriteria, searchCriteria.Ct, type);
-        else
-            AssignFrom(ref searchCriteria, null, type);
-    }
-
-    private static void AssignFrom(ref SearchCriteria searchCriteria, ImageCriteria imageCriteria, string type)
-    {
-        searchCriteria.Image = (searchCriteria.Image ?? new ImagesCriteria()) with
-        {
-            ImageType = new ValuesCriteria<string>(DetectImageType(type)),
-            HasExp = imageCriteria?.HasExp,
-            HasExpSc = imageCriteria?.HasExpSc,
-            HasSms = imageCriteria?.HasSms,
-            HasCnvs = imageCriteria?.HasCnvs,
-            HasSvs = imageCriteria?.HasSvs,
-            HasMeth = imageCriteria?.HasMeth
-        };
-    } 
 }

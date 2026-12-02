@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ModelContextProtocol.Server;
 using Unite.Composer.Admin.Services;
 using Unite.Composer.Web.Extensions;
 using Unite.Composer.Web.Resources.Domain.Variants;
@@ -14,7 +16,8 @@ namespace Unite.Composer.Web.Controllers.Domain.Variants;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
-public class CnvsController : Controller
+[McpServerToolType]
+public class CnvsController : DomainController
 {
     private readonly ISearchService<CnvIndex> _searchService;
     private readonly TaskStatsService _taskStatsService;
@@ -30,31 +33,55 @@ public class CnvsController : Controller
 
 
     [HttpPost("")]
-    public async Task<IActionResult> Search(string type, [FromBody]SearchCriteria searchCriteria)
+    public async Task<SearchResult<CnvResource>> Search([FromBody] SearchCriteria searchCriteria)
     {
         var criteria = searchCriteria ?? new SearchCriteria();
 
         var result = await _searchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
 
-        return Ok(From(result));
+        return From(result);
+    }
+
+    [NonAction]
+    [McpServerTool(Name = "cnvs_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
+    [Description(VariantsMcpDescription.CnvsSearch)]
+    public Task<SearchResult<CnvResource>> Search(IHttpContextAccessor http, Models.Search.CnvsSearchCriteria criteria = null)
+    {
+        UseHttpContext(http);
+
+        var searchCriteria = (criteria ?? new Models.Search.CnvsSearchCriteria()).ToIndicesCriteria();
+
+        return Search(searchCriteria);
     }
 
     [HttpPost("stats")]
-    public async Task<IActionResult> Stats([FromBody]SearchCriteria searchCriteria)
+    public async Task<VariantDataResource> Stats([FromBody] SearchCriteria searchCriteria)
     {
         var criteria = searchCriteria ?? new SearchCriteria();
 
-        var data = await _searchService.Stats(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var stats = await _searchService.Stats(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
 
-        return Ok(new VariantDataResource(data));
+        return new VariantDataResource(stats);
+    }
+
+    [NonAction]
+    [McpServerTool(Name = "cnvs_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
+    [Description(VariantsMcpDescription.CnvsStats)]
+    public Task<VariantDataResource> Stats(IHttpContextAccessor http, Models.Search.CnvsSearchCriteria criteria = null)
+    {
+        UseHttpContext(http);
+
+        var searchCriteria = (criteria ?? new Models.Search.CnvsSearchCriteria()).ToIndicesCriteria();
+
+        return Stats(searchCriteria);
     }
 
     [HttpGet("status")]
-    public async Task<IActionResult> Status()
+    [McpServerTool(Name = "cnvs_status", ReadOnly = true, Idempotent = true)]
+    [Description(VariantsMcpDescription.CnvsStatus)]
+    public Task<bool> Status()
     {
-        var status = await _taskStatsService.GetStatus(IndexingTaskType.CNV);
-
-        return Ok(status);
+        return _taskStatsService.GetStatus(IndexingTaskType.CNV);
     }
 
     

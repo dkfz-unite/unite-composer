@@ -45,3 +45,18 @@ public record DonorsSearchCriteria : SearchCriteria
         return criteria;
     }
 }
+
+public record DonorsNestedSearchCriteria : SearchCriteria
+{
+    public DonorCriteria Donor { get; set; }
+
+
+    internal override IndicesSearchCriteria ToIndicesCriteria()
+    {
+        var criteria = base.ToIndicesCriteria();
+
+        criteria.Donor = Donor?.ToIndicesCriteria();
+
+        return criteria;
+    }
+}

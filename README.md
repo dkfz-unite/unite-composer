@@ -16,6 +16,23 @@ Environment|Address|Port
 Host|http://localhost:5002|5002
 Docker|http://composer.unite.net|80
 
+Composer serves MCP at `/mcp`. Search and stats tools use the
+criteria model for their collection and the signed-in caller's project access.
+
+| Collection | Search | Stats | Indexing status |
+| --- | --- | --- | --- |
+| Donors | `search_donors` | `donors_stats` | `donors_status` |
+| MR images | `mr_search` | `mr_stats` | `mr_status` |
+| Materials, lines, organoids, xenografts | `<type>_search` | `<type>_stats` | `specimens_status` |
+| Genes, proteins, SMs, CNVs, SVs | `<type>_search` | `<type>_stats` | `<type>_status` |
+
+Use the lowercase plural name for `<type>`, e.g. `materials_search` or
+`cnvs_stats`. Use the portal or REST API to download data.
+
+Set `UNITE_INSTANCE_HOST` to the public URL shared with Identity. When using a
+reverse proxy, route `/mcp` and `/.well-known/oauth-protected-resource/mcp`
+to Composer. See the [Identity MCP client setup guide](https://github.com/dkfz-unite/unite-identity/blob/main/Docs/mcp.md).
+
 ## Dependencies
 - [PostgreSQL](https://github.com/dkfz-unite/unite-env/tree/main/programs/postgresql) - domain data and processing tasks.
 - [MongoDB](https://github.com/dkfz-unite/unite-env/tree/main/programs/mongodb) - saved datasets and staged submission access for review.

@@ -7,8 +7,10 @@ Allows to retrieve information about donors and their data.
 
 ## Overview
 - get:[api/donor/{id}](#get-apidonorid) - get donor data.
-- post:[api/donor/{id}/images/{type?}](#post-apidonoridimagestype) - search donor images.
-- post:[api/donor/{id}/specimens/{type?}](#post-apidonoridspecimenstype) - search donor specimens.
+- post:[api/donor/{id}/images](#donor-images-and-specimens-without-a-type) - list all donor images.
+- post:[api/donor/{id}/images/mr](#post-apidonoridimagesmr) - search donor MR images.
+- post:[api/donor/{id}/specimens](#donor-images-and-specimens-without-a-type) - list all donor specimens.
+- post:[api/donor/{id}/specimens/{type}](#post-apidonoridspecimenstype) - search donor specimens by type.
 - post:[api/donor/{id}/data](#post-apidonoriddata) - download donor data.
 - post:[api/donors](#post-apidonors) - search donors.
 - post:[api/donors/stats](#post-apidonorsstats) - load donors statistics.
@@ -32,18 +34,22 @@ Get donor general data by id.
 - `404` - donor not found
 
 
-## POST: [api/donor/{id}/images/{type?}](http://localhost:5002/api/donor/1/images/mr)
-Search donor images of given type filtered by search criteria.
+## Donor images and specimens without a type
+
+`POST /api/donor/{id}/images` and `POST /api/donor/{id}/specimens` take only
+the donor ID from the URL. They require no request body and search across
+all types the caller can access. The response includes the total match count
+and the first page of rows, up to 20 images or 1,000 specimens for the ancestry views.
+
+
+## POST: [api/donor/{id}/images/mr](http://localhost:5002/api/donor/1/images/mr)
+Search donor MR images filtered by search criteria.
 
 ### Parameters
 - `id` - donor id.
-- `type` - image [type](#image-types) or any if not specified.
-
-#### Image Types
-- `MR` - magnetic resonance image.
 
 ### Body
-Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/search-criteria.md).
+`MrImagesNestedSearchCriteria` accepts paging, a query, and MR filters.
 
 #### application/json
 ```json
@@ -51,7 +57,7 @@ Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/sea
     "from": 0,
     "size": 20,
     "mr": {
-        "wholeTumor": { "from": 200, "to": 300 }
+        "wholeTumor": { "value": { "from": 200, "to": 300 } }
     }
 }
 ```
@@ -67,12 +73,12 @@ Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/sea
 - `404` - donor not found
 
 
-## POST: [api/donor/{id}/specimens/{type?}](http://localhost:5002/api/donor/1/specimens/material)
+## POST: [api/donor/{id}/specimens/{type}](http://localhost:5002/api/donor/1/specimens/material)
 Search donor specimens of given type filtered by search criteria.
 
 ### Parameters
 - `id` - donor id.
-- `type` - specimen [type](#specimen-types) or any if not specified.
+- `type` - specimen [type](#specimen-types).
 
 #### Specimen Types
 - `Material` - donor derived material.
@@ -81,7 +87,10 @@ Search donor specimens of given type filtered by search criteria.
 - `Xenograft` - xenograft.
 
 ### Body
-Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/search-criteria.md).
+The nested criteria model for the subtype is `MaterialsNestedSearchCriteria`,
+`LinesNestedSearchCriteria`, `OrganoidsNestedSearchCriteria`, or
+`XenograftsNestedSearchCriteria`. These accept paging, a query, and filters
+for that subtype.
 
 #### application/json
 ```json
@@ -89,9 +98,9 @@ Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/sea
     "from": 0,
     "size": 20,
     "material": {
-        "type": "Tumor",
-        "tumorType": "Primary",
-        "source": "Tissue"
+        "category": { "value": ["Tumor"] },
+        "tumorType": { "value": ["Primary"] },
+        "source": { "value": ["Tissue"] }
     }
 }
 ```

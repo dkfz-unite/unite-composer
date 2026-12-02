@@ -1,22 +1,21 @@
 ﻿using System.IO.Compression;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Unite.Composer.Download.Services.Tsv;
 using Unite.Composer.Web.Extensions;
 using Unite.Composer.Web.Models;
+using Unite.Composer.Web.Models.Search;
 using Unite.Composer.Web.Resources.Domain.Donors;
 using Unite.Composer.Web.Resources.Domain.Images;
 using Unite.Composer.Web.Resources.Domain.Specimens;
 using Unite.Indices.Search.Services;
 using Unite.Indices.Search.Engine.Queries;
 using Unite.Indices.Search.Services.Filters.Base.Donors.Criteria;
-using Unite.Indices.Search.Services.Filters.Base.Images.Criteria;
-using Unite.Indices.Search.Services.Filters.Base.Specimens.Criteria;
 using Unite.Indices.Search.Services.Filters.Criteria;
 
 using DonorIndex = Unite.Indices.Entities.Donors.DonorIndex;
 using ImageIndex = Unite.Indices.Entities.Images.ImageIndex;
+using IndicesSearchCriteria = Unite.Indices.Search.Services.Filters.Criteria.SearchCriteria;
 using SpecimenIndex = Unite.Indices.Entities.Specimens.SpecimenIndex;
 
 namespace Unite.Composer.Web.Controllers.Domain.Donors;
@@ -55,29 +54,45 @@ public class DonorController : DomainController
         return Ok(From(result));
     }
 
-    [HttpPost("{id}/images/{type?}")]
-    public async Task<IActionResult> Images(int id, string type, [FromBody] SearchCriteria searchCriteria)
+    [HttpPost("{id}/images")]
+    public async Task<IActionResult> Images(int id)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        criteria.Donor = (criteria.Donor ?? new DonorCriteria()) with { Id = new ValuesCriteria<int>([id]) };
-        criteria.Image = (criteria.Image ?? new ImagesCriteria()) with { ImageType = new ValuesCriteria<string>(DetectImageType(type)) };
-        
-        var result = await _imagesSearchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var criteria = new IndicesSearchCriteria();
+        var result = await SearchRelated(id, criteria, _imagesSearchService);
 
         return Ok(From(result));
     }
 
-    [HttpPost("{id}/specimens/{type?}")]
-    public async Task<IActionResult> Specimens(int id, string type, [FromBody] SearchCriteria searchCriteria)
-    {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        criteria.Donor = (criteria.Donor ?? new DonorCriteria()) with { Id = new ValuesCriteria<int>([id]) };
-        criteria.Specimen = (criteria.Specimen ?? new SpecimensCriteria()) with { SpecimenType = new ValuesCriteria<string>(DetectSpecimenType(type)) };
+    [HttpPost("{id}/images/mr")]
+    public Task<IActionResult> SearchMrImages(int id, [FromBody] MrImagesNestedSearchCriteria searchCriteria)
+        => SearchImages(id, searchCriteria ?? new MrImagesNestedSearchCriteria());
 
-        var result = await _specimensSearchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+
+    [HttpPost("{id}/specimens")]
+    public async Task<IActionResult> Specimens(int id)
+    {
+        var criteria = new IndicesSearchCriteria { Size = 1000 };
+        var result = await SearchRelated(id, criteria, _specimensSearchService);
 
         return Ok(From(result));
     }
+
+    [HttpPost("{id}/specimens/material")]
+    public Task<IActionResult> SearchMaterials(int id, [FromBody] MaterialsNestedSearchCriteria searchCriteria)
+        => SearchSpecimens(id, searchCriteria ?? new MaterialsNestedSearchCriteria());
+
+    [HttpPost("{id}/specimens/line")]
+    public Task<IActionResult> SearchLines(int id, [FromBody] LinesNestedSearchCriteria searchCriteria)
+        => SearchSpecimens(id, searchCriteria ?? new LinesNestedSearchCriteria());
+
+    [HttpPost("{id}/specimens/organoid")]
+    public Task<IActionResult> SearchOrganoids(int id, [FromBody] OrganoidsNestedSearchCriteria searchCriteria)
+        => SearchSpecimens(id, searchCriteria ?? new OrganoidsNestedSearchCriteria());
+
+    [HttpPost("{id}/specimens/xenograft")]
+    public Task<IActionResult> SearchXenografts(int id, [FromBody] XenograftsNestedSearchCriteria searchCriteria)
+        => SearchSpecimens(id, searchCriteria ?? new XenograftsNestedSearchCriteria());
+
 
     [HttpPost("{id}/data")]
     public async Task<IActionResult> Data(int id, [FromBody] SingleDownloadModel model)
@@ -96,6 +111,30 @@ public class DonorController : DomainController
         return new EmptyResult();
     }
 
+
+    private async Task<IActionResult> SearchImages(int id, Models.Search.SearchCriteria searchCriteria)
+    {
+        var criteria = searchCriteria.ToIndicesCriteria();
+        var result = await SearchRelated(id, criteria, _imagesSearchService);
+
+        return Ok(From(result));
+    }
+
+    private async Task<IActionResult> SearchSpecimens(int id, Models.Search.SearchCriteria searchCriteria)
+    {
+        var criteria = searchCriteria.ToIndicesCriteria();
+        var result = await SearchRelated(id, criteria, _specimensSearchService);
+
+        return Ok(From(result));
+    }
+
+    private Task<SearchResult<T>> SearchRelated<T>(int id, IndicesSearchCriteria criteria, ISearchService<T> searchService) where T : class
+    {
+        criteria.Donor = (criteria.Donor ?? new DonorCriteria()) with { Id = new ValuesCriteria<int>([id]) };
+        var personalCriteria = new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria);
+
+        return searchService.Search(personalCriteria);
+    }
 
     private static DonorResource From(DonorIndex index)
     {

@@ -9,6 +9,11 @@ public abstract class DomainController : Controller
     private static readonly StringComparison _comparison = StringComparison.InvariantCultureIgnoreCase;
 
 
+    protected void UseHttpContext(IHttpContextAccessor http)
+    {
+        ControllerContext = new ControllerContext { HttpContext = http.HttpContext };
+    }
+
     protected async Task<IActionResult> OkAsync<T>(T resource)
     {
         var responce = Ok(resource);
@@ -16,34 +21,6 @@ public abstract class DomainController : Controller
         return await Task.FromResult(responce);
     }
 
-
-    protected static string[] DetectImageType(string type)
-    {
-        if (string.IsNullOrWhiteSpace(type))
-            return null;
-        else if (type.Equals(ImageType.MR, _comparison))
-            return [ImageType.MR];
-        else if (type.Equals(ImageType.CT, _comparison))
-            return [ImageType.CT];
-        else
-            throw new NotSupportedException($"Image type {type} is not supported.");
-    }
-
-    protected static string[] DetectSpecimenType(string type)
-    {
-        if (string.IsNullOrWhiteSpace(type))
-            return null;
-        else if (type.Equals(SpecimenType.Material, _comparison))
-            return [SpecimenType.Material];
-        else if (type.Equals(SpecimenType.Line, _comparison))
-            return [SpecimenType.Line];
-        else if (type.Equals(SpecimenType.Organoid, _comparison))
-            return [SpecimenType.Organoid];
-        else if (type.Equals(SpecimenType.Xenograft, _comparison))
-            return [SpecimenType.Xenograft];
-        else
-            throw new NotSupportedException($"Specimen type {type} is not supported."); 
-    }
 
     protected static Unite.Data.Entities.Images.Enums.ImageType ConvertImageType(string type)
     {

@@ -62,3 +62,22 @@ public record MrImagesSearchCriteria : ImagesSearchCriteria
         return criteria;
     }
 }
+
+public record MrImagesNestedSearchCriteria : SearchCriteria
+{
+    public MrImageCriteria Mr { get; set; }
+
+
+    internal override IndicesSearchCriteria ToIndicesCriteria()
+    {
+        var criteria = base.ToIndicesCriteria();
+
+        criteria.Mr = Mr?.ToIndicesMrCriteria();
+        criteria.Image = new IndicesImagesCriteria
+        {
+            ImageType = new ValuesCriteria<string>([ImageType.MR])
+        };
+
+        return criteria;
+    }
+}

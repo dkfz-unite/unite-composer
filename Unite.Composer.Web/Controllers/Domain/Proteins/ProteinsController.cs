@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ModelContextProtocol.Server;
 using Unite.Composer.Admin.Services;
 using Unite.Composer.Web.Extensions;
 using Unite.Composer.Web.Resources.Domain.Proteins;
@@ -13,6 +15,7 @@ namespace Unite.Composer.Web.Controllers.Domain.Proteins;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
+[McpServerToolType]
 public class ProteinsController : DomainController
 {
     private readonly ISearchService<ProteinIndex> _searchService;
@@ -29,27 +32,51 @@ public class ProteinsController : DomainController
 
 
     [HttpPost("")]
-    public async Task<IActionResult> Proteins([FromBody] SearchCriteria searchCriteria)
+    public async Task<SearchResult<ProteinResource>> Proteins([FromBody] SearchCriteria searchCriteria)
     {
         var result = await _searchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), searchCriteria));
 
-        return Ok(From(result));
+        return From(result);
+    }
+
+    [NonAction]
+    [McpServerTool(Name = "proteins_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
+    [Description(ProteinsMcpDescription.Search)]
+    public Task<SearchResult<ProteinResource>> Proteins(IHttpContextAccessor http, Models.Search.ProteinsSearchCriteria criteria = null)
+    {
+        UseHttpContext(http);
+
+        var searchCriteria = (criteria ?? new Models.Search.ProteinsSearchCriteria()).ToIndicesCriteria();
+
+        return Proteins(searchCriteria);
     }
 
     [HttpPost("stats")]
-    public async Task<IActionResult> Stats([FromBody] SearchCriteria searchCriteria)
+    public async Task<ProteinDataResource> Stats([FromBody] SearchCriteria searchCriteria)
     {
         var stats = await _searchService.Stats(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), searchCriteria));
 
-        return Ok(new ProteinDataResource(stats));
+        return new ProteinDataResource(stats);
+    }
+
+    [NonAction]
+    [McpServerTool(Name = "proteins_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
+    [Description(ProteinsMcpDescription.Stats)]
+    public Task<ProteinDataResource> Stats(IHttpContextAccessor http, Models.Search.ProteinsSearchCriteria criteria = null)
+    {
+        UseHttpContext(http);
+
+        var searchCriteria = (criteria ?? new Models.Search.ProteinsSearchCriteria()).ToIndicesCriteria();
+
+        return Stats(searchCriteria);
     }
 
     [HttpGet("status")]
-    public async Task<IActionResult> Status()
+    [McpServerTool(Name = "proteins_status", ReadOnly = true, Idempotent = true)]
+    [Description(ProteinsMcpDescription.Status)]
+    public Task<bool> Status()
     {
-        var status = await _taskStatsService.GetStatus(Unite.Data.Entities.Tasks.Enums.IndexingTaskType.Protein);
-
-        return Ok(status);
+        return _taskStatsService.GetStatus(Unite.Data.Entities.Tasks.Enums.IndexingTaskType.Protein);
     }
 
 
