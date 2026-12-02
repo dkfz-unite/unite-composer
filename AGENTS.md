@@ -115,7 +115,7 @@ through the Vite UI.
 ### Shared libraries
 
 `Unite.Composer` and `Unite.Composer.Download` both pin `Unite.Data.Context` at
-12.10.33. Keep both projects on the same version.
+12.11.0. Keep both projects on the same version.
 `Unite.Cache` is pinned at 1.0.3 (latest 1.3.0). Versions across consumers are
 in the [Repository map](../unite-meta/docs/repository-map.md#package-versions-per-consumer).
 Commented `ProjectReference` entries for `unite-data` and `unite-indices` support
