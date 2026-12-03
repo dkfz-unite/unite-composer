@@ -1,7 +1,10 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.ComponentModel;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ModelContextProtocol.Server;
 using Unite.Composer.Admin.Services;
 using Unite.Composer.Web.Extensions;
+using Unite.Composer.Web.Mcp;
 using Unite.Composer.Web.Resources.Domain.Variants;
 using Unite.Data.Entities.Tasks.Enums;
 using Unite.Indices.Entities.Variants;
@@ -14,6 +17,7 @@ namespace Unite.Composer.Web.Controllers.Domain.Variants;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
+[McpServerToolType]
 public class SmsController : DomainController
 {
     private readonly ISearchService<SmIndex> _searchService;
@@ -30,31 +34,61 @@ public class SmsController : DomainController
 
 
     [HttpPost("")]
-    public async Task<IActionResult> Search(string type, [FromBody]SearchCriteria searchCriteria)
+    public async Task<SearchResult<SmResource>> Search([FromBody] SearchCriteria searchCriteria)
     {
         var criteria = searchCriteria ?? new SearchCriteria();
 
         var result = await _searchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
 
-        return Ok(From(result));
+        return From(result);
+    }
+
+    [NonAction]
+    [McpServerTool(Name = "sms_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
+    [Description(VariantsMcpDescription.SmsSearch)]
+    public Task<SearchResult<SmResource>> Search(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.SmsSearchCriteria criteria = null)
+    {
+        UseHttpContext(http);
+
+        var searchCriteria = (criteria ?? new Models.Search.SmsSearchCriteria()).ToIndicesCriteria();
+
+        return Search(searchCriteria);
     }
 
     [HttpPost("stats")]
-    public async Task<IActionResult> Stats([FromBody]SearchCriteria searchCriteria)
+    public async Task<VariantDataResource> Stats([FromBody] SearchCriteria searchCriteria)
     {
         var criteria = searchCriteria ?? new SearchCriteria();
 
-        var data = await _searchService.Stats(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var stats = await _searchService.Stats(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
 
-        return Ok(new VariantDataResource(data));
+        return new VariantDataResource(stats);
+    }
+
+    [NonAction]
+    [McpServerTool(Name = "sms_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
+    [Description(VariantsMcpDescription.SmsStats)]
+    public Task<VariantDataResource> Stats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.SmsSearchCriteria criteria = null)
+    {
+        UseHttpContext(http);
+
+        var searchCriteria = (criteria ?? new Models.Search.SmsSearchCriteria()).ToIndicesCriteria();
+
+        return Stats(searchCriteria);
     }
 
     [HttpGet("status")]
-    public async Task<IActionResult> Status()
+    [McpServerTool(Name = "sms_status", ReadOnly = true, Idempotent = true)]
+    [Description(VariantsMcpDescription.SmsStatus)]
+    public Task<bool> Status()
     {
-        var status = await _taskStatsService.GetStatus(IndexingTaskType.SM);
-
-        return Ok(status);
+        return _taskStatsService.GetStatus(IndexingTaskType.SM);
     }
 
     

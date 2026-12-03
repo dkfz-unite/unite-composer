@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Unite.Composer.Web.Extensions;
+using Unite.Composer.Web.Models.Search;
 using Unite.Composer.Web.Resources.Domain.Donors;
 using Unite.Composer.Web.Resources.Domain.Variants;
 using Unite.Indices.Search.Engine.Queries;
@@ -42,10 +43,10 @@ public class SvController : DomainController
     }
 
     [HttpPost("{id}/donors")]
-    public async Task<IActionResult> SearchDonors(int id, [FromBody]SearchCriteria searchCriteria)
+    public async Task<IActionResult> SearchDonors(int id, [FromBody] DonorsNestedSearchCriteria searchCriteria)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        criteria.Sv = (criteria.Sv ?? new SvCriteria()) with { Id = new ValuesCriteria<int>([id]) };
+        var criteria = (searchCriteria ?? new DonorsNestedSearchCriteria()).ToIndicesCriteria();
+        criteria.Sv = new SvCriteria { Id = new ValuesCriteria<int>([id]) };
 
         var result = await _donorsSearchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
 

@@ -1,10 +1,9 @@
 using Unite.Composer.Download.Models;
-using Unite.Indices.Search.Services.Filters.Criteria;
 
 namespace Unite.Composer.Web.Models;
 
-public record BulkDownloadModel
+public record BulkDownloadModel<TSearchCriteria>
 {
-    public SearchCriteria Criteria { get; init; }
-    public DataTypesCriteria Data { get; init; }
+    public TSearchCriteria Criteria { get; set; }
+    public DataTypesCriteria Data { get; set; }
 }

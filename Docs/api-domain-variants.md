@@ -14,7 +14,7 @@ Variants are classified by following types:
 
 ## Overview
 - get:[api/variant/{id}](#get-apivariantid) - get variant data.
-- post:[api/variant/{id}/donors](#post-apivariantiddonors) - search variant donors.
+- post:[api/{type}/{id}/donors](#post-apitypeiddonors) - search variant donors.
 - get:[api/variant/{id}/translations](#get-apivariantidtranslations) - load variant translations.
 - post:[api/variant/{id}/data](#post-apivariantiddata) - download variant data.
 - post:[api/variants/{type}](#post-apivariantstype) - search variants.
@@ -39,14 +39,15 @@ Get variant general data by id.
 - `404` - variant not found
 
 
-## POST: [api/variant/{id}/donors](http://localhost:5002/api/variant/1/donors)
+## POST: [api/{type}/{id}/donors](http://localhost:5002/api/sm/1/donors)
 Search variant donors filtered by search criteria.
 
 ### Parameters
+- `type` - `sm`, `cnv`, or `sv`.
 - `id` - variant id.
 
 ### Body
-Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/search-criteria.md).
+`DonorsNestedSearchCriteria` accepts paging, a query, and donor filters.
 
 #### application/json
 ```json
@@ -54,8 +55,8 @@ Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/sea
     "from": 0,
     "size": 20,
     "donor": {
-        "diagnosis": ["Glioblastoma"],
-        "age": { "from": 40, "to": 60 }
+        "diagnosis": { "value": ["Glioblastoma"] },
+        "age": { "value": { "from": 40, "to": 60 } }
     }
 }
 ```
