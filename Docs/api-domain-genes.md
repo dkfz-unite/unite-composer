@@ -9,7 +9,7 @@ Allows to retrieve information about genes and their data.
 ## Overview
 - get:[api/gene/{id}](#get-apigeneid) - get gene data.
 - post:[api/gene/{id}/donors](#post-apigeneiddonors) - search gene donors.
-- post:[api/gene/{id}/variants/{type?}](#post-apigeneidvariantstype) - search gene variants.
+- post:[api/gene/{id}/variants/{type}](#post-apigeneidvariantstype) - search gene variants.
 - get:[api/gene/{id}/translations](#get-apigeneidtranslations) - load gene translations.
 - post:[api/gene/{id}/data](#post-apigeneiddata) - download gene data.
 - post:[api/genes](#post-apigenes) - search genes.
@@ -41,7 +41,7 @@ Search for donors having gene either expressed or affected by variants in any sp
 - `id` - gene id.
 
 ### Body
-Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/search-criteria.md).
+`DonorsNestedSearchCriteria` accepts paging, a query, and donor filters.
 
 #### application/json
 ```json
@@ -49,8 +49,8 @@ Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/sea
     "from": 0,
     "size": 20,
     "donor": {
-        "diagnosis": ["Glioblastoma"],
-        "age": { "from": 40, "to": 60 }
+        "diagnosis": { "value": ["Glioblastoma"] },
+        "age": { "value": { "from": 40, "to": 60 } }
     }
 }
 ```
@@ -66,12 +66,12 @@ Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/sea
 - `404` - gene not found
 
 
-## POST: [api/gene/{id}/variants/{type?}](http://localhost:5002/api/gene/1/variants/sm)
+## POST: [api/gene/{id}/variants/{type}](http://localhost:5002/api/gene/1/variants/sm)
 Search for variants of given type affecting the gene.
 
 ### Parameters
 - `id` - gene id.
-- `type` - variant [type](#variant-types) or any if not specified.
+- `type` - variant [type](#variant-types).
 
 #### Variant Types
 - `SM` - simple mutation.
@@ -79,7 +79,8 @@ Search for variants of given type affecting the gene.
 - `SV` - structural variant.
 
 ### Body
-Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/search-criteria.md).
+`SmsNestedSearchCriteria`, `CnvsNestedSearchCriteria`, or
+`SvsNestedSearchCriteria` accepts paging, a query, and filters for that variant type.
 
 #### application/json
 ```json
@@ -87,8 +88,8 @@ Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/sea
     "from": 0,
     "size": 20,
     "sm": {
-        "chromosome": [10, 11],
-        "impact": ["High", "Moderate"]
+        "chromosome": { "value": ["10", "11"] },
+        "impact": { "value": ["High", "Moderate"] }
     }
 }
 ```

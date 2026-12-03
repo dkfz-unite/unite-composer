@@ -10,6 +10,8 @@ Allows to retrieve information about images and their data.
 Images are classified by following types:
 - `MR` - magnetic resonance image.
 
+Search, stats, and bulk download use the `mr` route and `MrImagesSearchCriteria`.
+
 
 ## Overview
 - get:[api/image/{id}](#get-apiimageid) - get image data.

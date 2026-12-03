@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Unite.Composer.Web.Extensions;
 using Unite.Composer.Web.Models;
+using Unite.Composer.Web.Models.Search;
 using Unite.Composer.Web.Resources.Domain.Donors;
 using Unite.Composer.Web.Resources.Domain.Variants;
 using Unite.Data.Entities.Omics.Analysis.Dna.Enums;
@@ -46,10 +47,10 @@ public class CnvController : DomainController
     }
 
     [HttpPost("{id}/donors")]
-    public async Task<IActionResult> SearchDonors(int id, [FromBody]SearchCriteria searchCriteria)
+    public async Task<IActionResult> SearchDonors(int id, [FromBody] DonorsNestedSearchCriteria searchCriteria)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        criteria.Cnv = (criteria.Cnv ?? new CnvCriteria()) with { Id = new ValuesCriteria<int>([id]) };
+        var criteria = (searchCriteria ?? new DonorsNestedSearchCriteria()).ToIndicesCriteria();
+        criteria.Cnv = new CnvCriteria { Id = new ValuesCriteria<int>([id]) };
 
         var result = await _donorsSearchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
 

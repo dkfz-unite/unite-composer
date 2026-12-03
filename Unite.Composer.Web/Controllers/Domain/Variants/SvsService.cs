@@ -1,7 +1,10 @@
+using System.ComponentModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ModelContextProtocol.Server;
 using Unite.Composer.Admin.Services;
 using Unite.Composer.Web.Extensions;
+using Unite.Composer.Web.Mcp;
 using Unite.Composer.Web.Resources.Domain.Variants;
 using Unite.Data.Entities.Tasks.Enums;
 using Unite.Indices.Entities.Variants;
@@ -14,7 +17,8 @@ namespace Unite.Composer.Web.Controllers.Domain.Variants;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
-public class SvsController : Controller
+[McpServerToolType]
+public class SvsController : DomainController
 {
     private readonly ISearchService<SvIndex> _searchService;
     private readonly TaskStatsService _taskStatsService;
@@ -30,31 +34,61 @@ public class SvsController : Controller
 
 
     [HttpPost("")]
-    public async Task<IActionResult> Search(string type, [FromBody]SearchCriteria searchCriteria)
+    public async Task<SearchResult<SvResource>> Search([FromBody] SearchCriteria searchCriteria)
     {
         var criteria = searchCriteria ?? new SearchCriteria();
 
         var result = await _searchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
 
-        return Ok(From(result));
+        return From(result);
+    }
+
+    [NonAction]
+    [McpServerTool(Name = "svs_search", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
+    [Description(VariantsMcpDescription.SvsSearch)]
+    public Task<SearchResult<SvResource>> Search(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.SvsSearchCriteria criteria = null)
+    {
+        UseHttpContext(http);
+
+        var searchCriteria = (criteria ?? new Models.Search.SvsSearchCriteria()).ToIndicesCriteria();
+
+        return Search(searchCriteria);
     }
 
     [HttpPost("stats")]
-    public async Task<IActionResult> Stats([FromBody]SearchCriteria searchCriteria)
+    public async Task<VariantDataResource> Stats([FromBody] SearchCriteria searchCriteria)
     {
         var criteria = searchCriteria ?? new SearchCriteria();
 
-        var data = await _searchService.Stats(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var stats = await _searchService.Stats(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
 
-        return Ok(new VariantDataResource(data));
+        return new VariantDataResource(stats);
+    }
+
+    [NonAction]
+    [McpServerTool(Name = "svs_stats", ReadOnly = true, Idempotent = true, UseStructuredContent = true)]
+    [Description(VariantsMcpDescription.SvsStats)]
+    public Task<VariantDataResource> Stats(
+        IHttpContextAccessor http,
+        [Description(SearchCriteriaDescription.Usage)]
+        Models.Search.SvsSearchCriteria criteria = null)
+    {
+        UseHttpContext(http);
+
+        var searchCriteria = (criteria ?? new Models.Search.SvsSearchCriteria()).ToIndicesCriteria();
+
+        return Stats(searchCriteria);
     }
 
     [HttpGet("status")]
-    public async Task<IActionResult> Status()
+    [McpServerTool(Name = "svs_status", ReadOnly = true, Idempotent = true)]
+    [Description(VariantsMcpDescription.SvsStatus)]
+    public Task<bool> Status()
     {
-        var status = await _taskStatsService.GetStatus(IndexingTaskType.SV);
-
-        return Ok(status);
+        return _taskStatsService.GetStatus(IndexingTaskType.SV);
     }
 
     

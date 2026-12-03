@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Unite.Composer.Data.Omics;
 using Unite.Composer.Web.Extensions;
+using Unite.Composer.Web.Models.Search;
 using Unite.Composer.Web.Resources.Domain.Donors;
 using Unite.Composer.Web.Resources.Domain.Genes;
 using Unite.Composer.Web.Resources.Domain.Variants;
@@ -60,45 +61,37 @@ public class GeneController : DomainController
     }
 
     [HttpPost("{id}/donors")]
-    public async Task<IActionResult> Donors(int id, [FromBody] SearchCriteria searchCriteria)
+    public async Task<IActionResult> Donors(int id, [FromBody] DonorsNestedSearchCriteria searchCriteria)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        criteria.Gene = (criteria.Gene ?? new GeneCriteria()) with { Id = new ValuesCriteria<int>([id]) };
-
-        var result = await _donorsSearchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var criteria = searchCriteria ?? new DonorsNestedSearchCriteria();
+        var result = await SearchRelated(id, criteria, _donorsSearchService);
 
         return Ok(From(result));
     }
 
     [HttpPost("{id}/variants/sm")]
-    public async Task<IActionResult> Sms(int id, [FromBody] SearchCriteria searchCriteria)
+    public async Task<IActionResult> Sms(int id, [FromBody] SmsNestedSearchCriteria searchCriteria)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        criteria.Gene = (criteria.Gene ?? new GeneCriteria()) with { Id = new ValuesCriteria<int>([id]) };
-
-        var result = await _smsSearchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var criteria = searchCriteria ?? new SmsNestedSearchCriteria();
+        var result = await SearchRelated(id, criteria, _smsSearchService);
 
         return Ok(From(result));
     }
 
     [HttpPost("{id}/variants/cnv")]
-    public async Task<IActionResult> Cnvs(int id, [FromBody] SearchCriteria searchCriteria)
+    public async Task<IActionResult> Cnvs(int id, [FromBody] CnvsNestedSearchCriteria searchCriteria)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        criteria.Gene = (criteria.Gene ?? new GeneCriteria()) with { Id = new ValuesCriteria<int>([id]) };
-
-        var result = await _cnvsSearchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var criteria = searchCriteria ?? new CnvsNestedSearchCriteria();
+        var result = await SearchRelated(id, criteria, _cnvsSearchService);
 
         return Ok(From(result));
     }
 
     [HttpPost("{id}/variants/sv")]
-    public async Task<IActionResult> Svs(int id, [FromBody] SearchCriteria searchCriteria)
+    public async Task<IActionResult> Svs(int id, [FromBody] SvsNestedSearchCriteria searchCriteria)
     {
-        var criteria = searchCriteria ?? new SearchCriteria();
-        criteria.Gene = (criteria.Gene ?? new GeneCriteria()) with { Id = new ValuesCriteria<int>([id]) };
-
-        var result = await _svsSearchService.Search(new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria));
+        var criteria = searchCriteria ?? new SvsNestedSearchCriteria();
+        var result = await SearchRelated(id, criteria, _svsSearchService);
 
         return Ok(From(result));
     }
@@ -111,6 +104,16 @@ public class GeneController : DomainController
         return Ok(translations);
     }
 
+
+    private Task<SearchResult<T>> SearchRelated<T>(int id, Models.Search.SearchCriteria searchCriteria, ISearchService<T> searchService) where T : class
+    {
+        var criteria = searchCriteria.ToIndicesCriteria();
+        criteria.Gene = new GeneCriteria { Id = new ValuesCriteria<int>([id]) };
+
+        var personalCriteria = new PersonalSearchCriteria(User.GetUserId(), User.GetIsRoot(), criteria);
+
+        return searchService.Search(personalCriteria);
+    }
 
     private static GeneResource From(GeneIndex index)
     {

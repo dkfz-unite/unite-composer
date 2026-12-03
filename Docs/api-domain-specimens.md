@@ -13,12 +13,17 @@ Specimens are classified by following types:
 - `Organoid` - organoids.
 - `Xenograft` - xenografts.
 
+Search, stats, and bulk download use the criteria model for the route subtype.
+The `material`, `line`, `organoid`, and `xenograft` routes use
+`MaterialsSearchCriteria`, `LinesSearchCriteria`, `OrganoidsSearchCriteria`,
+and `XenograftsSearchCriteria`, respectively.
+
 
 ## Overview
 - get:[api/specimen/{id}](#get-apispecimenid) - get specimen data.
 - post:[api/specimen/{id}/drugs](#post-apispecimeniddrugs) - search specimen drugs screening data.
 - post:[api/specimen/{id}/genes](#post-apispecimenidgenes) - search specimen genes.
-- post:[api/specimen/{id}/variants/{type?}](#post-apispecimenidvariantstype) - search specimen variants.
+- post:[api/specimen/{id}/variants/{type}](#post-apispecimenidvariantstype) - search specimen variants.
 - post:[api/specimen/{id}/profile](#post-apispecimenidprofile) - load specimen genomic profile.
 - post:[api/specimen/{id}/data](#post-apispecimeniddata) - download specimen data.
 - post:[api/specimens/{type}](#post-apispecimenstype) - search specimens.
@@ -67,7 +72,7 @@ Search for genes either affected by any variant or expressed in the specimen.
 - `id` - specimen id.
 
 ### Body
-Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/search-criteria.md).
+`GenesNestedSearchCriteria` accepts paging, a query, and gene filters.
 
 #### application/json
 ```json
@@ -75,7 +80,7 @@ Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/sea
     "from": 0,
     "size": 20,
     "gene": {
-        "symbol": ["EGFR", "TP53"]
+        "symbol": { "value": ["EGFR", "TP53"] }
     }
 }
 ```
@@ -91,12 +96,12 @@ Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/sea
 - `404` - specimen not found
 
 
-## POST: [api/specimen/{id}/variants/{type?}](http://localhost:5002/api/specimen/1/variants/sm)
+## POST: [api/specimen/{id}/variants/{type}](http://localhost:5002/api/specimen/1/variants/sm)
 Search variants of given type appearing in the specimen filtered by search criteria.
 
 ### Parameters
 - `id` - specimen id.
-- `type` - variant [type](#variant-types) or any if not specified.
+- `type` - variant [type](#variant-types).
 
 #### Variant Types
 - `SM` - simple mutation.
@@ -104,7 +109,8 @@ Search variants of given type appearing in the specimen filtered by search crite
 - `SV` - structural variant.
 
 ### Body
-Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/search-criteria.md).
+`SmsNestedSearchCriteria`, `CnvsNestedSearchCriteria`, or
+`SvsNestedSearchCriteria` accepts paging, a query, and filters for that variant type.
 
 #### application/json
 ```json
@@ -112,8 +118,8 @@ Search [criteria](https://github.com/dkfz-unite/unite-indices/blob/main/Docs/sea
     "from": 0,
     "size": 20,
     "sm": {
-        "chromosome": [10, 11],
-        "impact": ["High", "Moderate"]
+        "chromosome": { "value": ["10", "11"] },
+        "impact": { "value": ["High", "Moderate"] }
     }
 }
 ```
