@@ -20,7 +20,7 @@ Keep common rules in `.github`; keep component details in this repository.
 
 ## Composer
 
-Status: reviewed with the owner (2026-10-07). Defects are tracked in Jira; see
+Status: reviewed with the owner (2026-10-07). Defects are tracked in `dkfz-unite/unite-tracking`; see
 [Known issues](#known-issues).
 
 Composer is the portal's read API for integrated data. It exposes search, single
@@ -131,7 +131,7 @@ to `unite-essentials-http` is planned, not done.
 
 ### Known issues
 
-Defects are tracked in the private Jira, not here; see the shared
-[Track defects](../unite-meta/AGENTS.md#track-defects). Check Jira before
+Defects are tracked in the private `dkfz-unite/unite-tracking`, not here; see the shared
+[Track defects](../unite-meta/AGENTS.md#track-defects). Search it before
 changing dataset or project endpoints.
 
