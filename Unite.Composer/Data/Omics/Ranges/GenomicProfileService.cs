@@ -17,6 +17,11 @@ namespace Unite.Composer.Data.Omics.Ranges;
 
 public class GenomicProfileService
 {
+    /// <summary>
+    /// Part of a chromosome arm (gain + loss + neutral) a CNV profile has to cover to be shown.
+    /// </summary>
+    private const double MinCnvProfileCoverage = 0.9;
+
     private readonly ChromosomesService _chromosomesService;
     private readonly GenomicRangesFilterService _rangesService;
     private readonly IMemoryCache _memoryCache;
@@ -45,11 +50,14 @@ public class GenomicProfileService
 
         ranges.ForEach(range => range.Index = index++);
 
+        var hasCnvs = HasCnvs(specimenId);
+
         var profile = new GenomicRangesData(ranges)
         {
             Chromosomes = chromosomes.Where(chromosome => chromosome.Chr >= startChr && chromosome.Chr <= endChr).ToArray(),
             HasSms = HasSms(specimenId),
-            HasCnvs = HasCnvs(specimenId),
+            HasCnvs = hasCnvs,
+            HasCnvps = !hasCnvs && HasCnvProfiles(specimenId),
             HasSvs = HasSvs(specimenId),
             HasExps = HasGeneExpressions(specimenId),
             HasPexps = HasProteinExpressions(specimenId)
@@ -59,7 +67,7 @@ public class GenomicProfileService
             LoadGenes(startChr, start, endChr, end, ranges[0].Length).ContinueWith(task => profile.Genes = GetGenesData(task.Result, ref ranges)),
             LoadProteins(startChr, start, endChr, end, ranges[0].Length).ContinueWith(task => profile.Prots = GetProteinsData(task.Result, ref ranges)),
             LoadSms(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Sms = GetSmsData(task.Result, ref ranges)),
-            LoadCnvs(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Cnvs = GetCnvsData(task.Result, ref ranges)),
+            LoadCnvsOrProfiles(profile, specimenId, startChr, start, endChr, end, ranges),
             LoadSvs(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Svs = GetSvsData(task.Result, ref ranges)),
             LoadGeneExpressions(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Exps = GetGeneExpressionsData(task.Result, ref ranges)),
             LoadProteinExpressions(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Pexps = GetProteinExpressionsData(task.Result, ref ranges))
@@ -199,6 +207,63 @@ public class GenomicProfileService
         }
 
         return data.Values.ToArrayOrNull();
+    }
+
+    /// <summary>
+    /// Fills each range with the CNV profile of the chromosome arm containing the range's middle.
+    /// Ranges in the centromere have no arm.
+    /// </summary>
+    private static Models.Profile.CnvpsData[] GetCnvProfilesData(in CNV.Profile[] profiles, IEnumerable<ChromosomeData> chromosomes, ref GenomicRange[] ranges)
+    {
+        var data = new Dictionary<int, Models.Profile.CnvpsData>();
+
+        foreach (var range in ranges)
+        {
+            var chromosome = chromosomes.FirstOrDefault(chromosome => chromosome.Chr == range.Chr);
+            var arm = GetArm(chromosome, range);
+
+            if (arm == null)
+                continue;
+
+            var profile = profiles.FirstOrDefault(profile =>
+                profile.ChromosomeId == (Chromosome)range.Chr &&
+                profile.ChromosomeArmId == arm
+            );
+
+            if (profile != null)
+            {
+                var exists = data.TryGetValue(profile.Id, out var cnvpData);
+
+                if (!exists)
+                {
+                    cnvpData = new Models.Profile.CnvpsData([range.Index, range.Index], profile);
+
+                    data.Add(profile.Id, cnvpData);
+                }
+                else
+                {
+                    cnvpData.Range[1] = range.Index;
+                }
+            }
+        }
+
+        return data.Values.ToArrayOrNull();
+    }
+
+    private static ChromosomeArm? GetArm(ChromosomeData chromosome, GenomicRange range)
+    {
+        if (chromosome?.Centromere == null)
+            return null;
+
+        var middle = range.Start + (range.End - range.Start) / 2;
+
+        if (middle < chromosome.Centromere[0])
+            return ChromosomeArm.P;
+
+        if (middle > chromosome.Centromere[1])
+            return ChromosomeArm.Q;
+
+        return null;
     }
 
     private static Models.Profile.SvsData[] GetSvsData(in SV.Variant[] variants, ref GenomicRange[] ranges)
@@ -376,6 +441,32 @@ public class GenomicProfileService
             .ToArrayAsync();
     }
 
+    private async Task LoadCnvsOrProfiles(GenomicRangesData profile, int specimenId, int startChr, int start, int endChr, int end, GenomicRange[] ranges)
+    {
+        if (profile.HasCnvs)
+        {
+            var variants = await LoadCnvs(specimenId, startChr, start, endChr, end);
+            profile.Cnvs = GetCnvsData(variants, ref ranges);
+        }
+        else if (profile.HasCnvps)
+        {
+            var profiles = await LoadCnvProfiles(specimenId, startChr, endChr);
+            profile.Cnvps = GetCnvProfilesData(profiles, profile.Chromosomes, ref ranges);
+        }
+    }
+
+    private async Task<CNV.Profile[]> LoadCnvProfiles(int specimenId, int startChr, int endChr)
+    {
+        using var dbContext = _dbContextFactory.CreateDbContext();
+
+        return await dbContext.Set<CNV.Profile>()
+            .AsNoTracking()
+            .Where(profile => profile.Sample.SpecimenId == specimenId)
+            .Where(profile => (int)profile.ChromosomeId >= startChr && (int)profile.ChromosomeId <= endChr)
+            .Where(profile => profile.Gain + profile.Loss + profile.Neutral >= MinCnvProfileCoverage)
+            .ToArrayAsync();
+    }
+
     private async Task<SV.Variant[]> LoadSvs(int specimenId, int startChr, int start, int endChr, int end)
     {
         using var dbContext = _dbContextFactory.CreateDbContext();
@@ -432,6 +523,15 @@ public class GenomicProfileService
         return dbContext.Set<CNV.VariantEntry>()
             .AsNoTracking()
             .Any(entry => entry.Sample.SpecimenId == specimenId);
+    }
+
+    private bool HasCnvProfiles(int specimenId)
+    {
+        using var dbContext = _dbContextFactory.CreateDbContext();
+
+        return dbContext.Set<CNV.Profile>()
+            .AsNoTracking()
+            .Any(profile => profile.Sample.SpecimenId == specimenId);
     }
 
     private bool HasSvs(int specimenId)
