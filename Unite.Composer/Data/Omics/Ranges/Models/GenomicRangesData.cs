@@ -8,7 +8,6 @@ public class GenomicRangesData
 	public IEnumerable<ChromosomeData> Chromosomes { get; set; }
 	public IEnumerable<GenesData> Genes { get; set; }
 	public IEnumerable<ProteinsData> Prots { get; set; }
-	public IEnumerable<ProteinsData> Proteins { get; set; }
 	public IEnumerable<SmsData> Sms { get; set; }
 	public IEnumerable<CnvsData> Cnvs { get; set; }
 	public IEnumerable<SvsData> Svs { get; set; }
@@ -19,7 +18,7 @@ public class GenomicRangesData
 	public bool HasCnvs { get; set; }
 	public bool HasSvs { get; set; }
 	public bool HasExps { get; set; }
-	public bool HasProts { get; set; }
+	public bool HasPexps { get; set; }
 	
 	public GenomicRangesData(IEnumerable<GenomicRange> ranges)
 	{

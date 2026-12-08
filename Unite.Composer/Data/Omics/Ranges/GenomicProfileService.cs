@@ -52,17 +52,17 @@ public class GenomicProfileService
             HasCnvs = HasCnvs(specimenId),
             HasSvs = HasSvs(specimenId),
             HasExps = HasGeneExpressions(specimenId),
-            // HasProts = HasProteinExpressions(specimenId)
+            HasPexps = HasProteinExpressions(specimenId)
         };
 
         await Task.WhenAll(
             LoadGenes(startChr, start, endChr, end, ranges[0].Length).ContinueWith(task => profile.Genes = GetGenesData(task.Result, ref ranges)),
-            // LoadProteins(startChr, start, endChr, end, ranges[0].Length).ContinueWith(task => profile.Prots = GetProteinsData(task.Result, ref ranges)),
+            LoadProteins(startChr, start, endChr, end, ranges[0].Length).ContinueWith(task => profile.Prots = GetProteinsData(task.Result, ref ranges)),
             LoadSms(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Sms = GetSmsData(task.Result, ref ranges)),
             LoadCnvs(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Cnvs = GetCnvsData(task.Result, ref ranges)),
             LoadSvs(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Svs = GetSvsData(task.Result, ref ranges)),
-            LoadGeneExpressions(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Exps = GetGeneExpressionsData(task.Result, ref ranges))
-            // LoadProteinExpressions(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Pexps = GetProteinExpressionsData(task.Result, ref ranges))
+            LoadGeneExpressions(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Exps = GetGeneExpressionsData(task.Result, ref ranges)),
+            LoadProteinExpressions(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Pexps = GetProteinExpressionsData(task.Result, ref ranges))
         );
 
         return profile;
@@ -315,13 +315,37 @@ public class GenomicProfileService
 
     private async Task<Protein[]> LoadProteins(int startChr, int start, int endChr, int end, int length)
     {
-        using var dbContext = _dbContextFactory.CreateDbContext();
+        var proteins = _memoryCache.Get<Protein[]>("proteins");
 
-        return await dbContext.Set<Protein>()
-            .AsNoTracking()
+        if (proteins == null)
+        {
+            proteins = await LoadGeneProteins();
+            _memoryCache.Set("proteins", proteins, TimeSpan.FromMinutes(5));
+        }
+
+        return proteins
             .Where(protein => (int)protein.ChromosomeId >= startChr && (int)protein.ChromosomeId <= endChr)
             .Where(protein => protein.End - protein.Start + 1 >= length)
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Loads one protein per gene: the protein of the gene's canonical transcript, otherwise the first one.
+    /// </summary>
+    private async Task<Protein[]> LoadGeneProteins()
+    {
+        using var dbContext = _dbContextFactory.CreateDbContext();
+
+        var proteins = await dbContext.Set<Protein>()
+            .AsNoTracking()
+            .Include(protein => protein.Transcript.Gene)
+            .Where(protein => protein.Transcript.GeneId != null)
             .ToArrayAsync();
+
+        return proteins
+            .GroupBy(protein => protein.Transcript.GeneId)
+            .Select(gene => gene.FirstOrDefault(protein => protein.Transcript.IsCanonical == true) ?? gene.MinBy(protein => protein.Id))
+            .ToArray();
     }
 
     private async Task<SM.Variant[]> LoadSms(int specimenId, int startChr, int start, int endChr, int end)
@@ -386,7 +410,7 @@ public class GenomicProfileService
 
         return await dbContext.Set<ProteinExpression>()
             .AsNoTracking()
-            .Include(expression => expression.Entity)
+            .Include(expression => expression.Entity.Transcript.Gene)
             .Where(expression => expression.Sample.SpecimenId == specimenId)
             .Where(expression => (int)expression.Entity.ChromosomeId >= startChr && (int)expression.Entity.ChromosomeId <= endChr)
             .ToArrayAsync();

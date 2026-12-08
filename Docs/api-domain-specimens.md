@@ -160,6 +160,10 @@ Genomic range filter [criteria]().
   in memory. `chromosomes` lists the chromosomes of the requested window with
   their number (`c`), length (`l`) and centromere start and end (`cen`), which
   separates the short (p) and long (q) arms.
+  Bin data: `genes`, `prots` (one protein per gene), `sms`, `cnvs`, `svs`,
+  `exps` (gene expression: reads, TPM, FPKM) and `pexps` (protein expression:
+  `intensity` as raw and log2(raw + 1)), with `has*` flags telling whether the
+  specimen has each kind of data.
 
 ### Responses
 - `200` - request was processed successfully
