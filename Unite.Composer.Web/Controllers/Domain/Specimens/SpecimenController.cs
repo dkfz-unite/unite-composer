@@ -1,6 +1,7 @@
 ﻿using System.IO.Compression;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Unite.Composer.Data.Access;
 using Unite.Composer.Data.Omics.Ranges;
 using Unite.Composer.Data.Omics.Ranges.Models;
 using Unite.Composer.Data.Specimens;
@@ -41,6 +42,7 @@ public class SpecimenController : DomainController
     private readonly DrugScreeningService _drugScreeningService;
     private readonly GenomicProfileService _genomicProfileService;
     private readonly SpecimensDownloadService _tsvDownloadService;
+    private readonly UserAccessService _userAccessService;
 
 
     public SpecimenController(
@@ -51,7 +53,8 @@ public class SpecimenController : DomainController
         ISearchService<SvIndex> svsSearchService,
         DrugScreeningService drugScreeningService,
         GenomicProfileService genomicProfileService,
-        SpecimensDownloadService tsvDownloadService)
+        SpecimensDownloadService tsvDownloadService,
+        UserAccessService userAccessService)
     {
         _specimensSearchService = specimensSearchService;
         _genesSearchService = genesSearchService;
@@ -61,6 +64,7 @@ public class SpecimenController : DomainController
         _drugScreeningService = drugScreeningService;
         _genomicProfileService = genomicProfileService;
         _tsvDownloadService = tsvDownloadService;
+        _userAccessService = userAccessService;
     }
 
 
@@ -77,6 +81,10 @@ public class SpecimenController : DomainController
     [HttpPost("{id}/drugs")]
     public async Task<IActionResult> Drugs(int id)
     {
+        var hasAccess = await HasAccess(id);
+        if (!hasAccess)
+            return NotFound();
+
         var result = await _drugScreeningService.GetAll(id);
 
         var resource = result
@@ -125,6 +133,10 @@ public class SpecimenController : DomainController
     [HttpPost("{id}/profile")]
     public async Task<IActionResult> Profile(int id, [FromBody]GenomicRangesFilterCriteria filterCriteria)
     {
+        var hasAccess = await HasAccess(id);
+        if (!hasAccess)
+            return NotFound();
+
         var profile = await _genomicProfileService.GetProfile(id, filterCriteria);
 
         return Ok(profile);
@@ -147,6 +159,13 @@ public class SpecimenController : DomainController
         return new EmptyResult();
     }
     
+
+    private Task<bool> HasAccess(int id)
+    {
+        var user = new UserClaims(User.GetUserId(), User.GetIsRoot());
+
+        return _userAccessService.HasSpecimenAccess(user, id);
+    }
 
     private Task<SearchResult<T>> SearchRelated<T>(int id, Models.Search.SearchCriteria searchCriteria, ISearchService<T> searchService) where T : class
     {

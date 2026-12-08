@@ -1,5 +1,4 @@
 ﻿using Unite.Composer.Data.Omics.Ranges.Models;
-using Unite.Composer.Data.Omics.Ranges.Models.Constants;
 
 namespace Unite.Composer.Data.Omics.Ranges;
 
@@ -8,20 +7,30 @@ public class GenomicRangesFilterService
     private const int SHIFT = 1;
 
 
-    public IEnumerable<GenomicRange> GetRanges(GenomicRangesFilterCriteria filterCriteria)
+    /// <summary>
+    /// Cuts the requested genome window into bins that never cross a chromosome boundary.
+    /// </summary>
+    /// <param name="filterCriteria">Requested window and density</param>
+    /// <param name="chromosomes">Chromosomes of the installation's genome build, ordered by number</param>
+    /// <returns>Bins of the window.</returns>
+    public IEnumerable<GenomicRange> GetRanges(GenomicRangesFilterCriteria filterCriteria, ChromosomeData[] chromosomes)
     {
         var criteria = filterCriteria ?? new GenomicRangesFilterCriteria();
 
-        var chromosomeRanges = ChromosomeRanges.All
-            .Where(range => range.Chr >= criteria.StartChr && range.Chr <= criteria.EndChr)
-            .Select(range => new GenomicRange(range.Chr, range.Start, range.End))
+        var chromosomeRanges = chromosomes
+            .Where(chromosome => chromosome.Chr >= criteria.StartChr && chromosome.Chr <= criteria.EndChr)
+            .Select(chromosome => new GenomicRange(chromosome.Chr, 1, chromosome.Length))
             .ToArray();
 
-        chromosomeRanges.First().Start = criteria.Start;
+        var firstRange = chromosomeRanges.First();
+        var lastRange = chromosomeRanges.Last();
 
-        chromosomeRanges.Last().End = criteria.End;
+        firstRange.Start = GetStart(criteria.Start, firstRange.End);
+        lastRange.End = GetEnd(criteria.End, lastRange.End);
 
-        var slice = (int)Math.Floor((double)(filterCriteria.Length / filterCriteria.Density) + SHIFT);
+        var length = chromosomeRanges.Sum(range => (long)range.Length);
+        var density = GetDensity(criteria.Density, length);
+        var slice = (int)Math.Floor((double)(length / density) + SHIFT);
 
         foreach (var chromosomeRange in chromosomeRanges)
         {
@@ -38,5 +47,28 @@ public class GenomicRangesFilterService
             }
             while (coveredLength < chromosomeRange.End);
         }
+    }
+
+
+    private static int GetStart(int start, int chromosomeLength)
+    {
+        return start > chromosomeLength ? chromosomeLength
+             : start > 0 ? start
+             : 1;
+    }
+
+    private static int GetEnd(int end, int chromosomeLength)
+    {
+        return end > chromosomeLength ? chromosomeLength
+             : end > 0 ? end
+             : chromosomeLength;
+    }
+
+    private static int GetDensity(int density, long length)
+    {
+        return density >= length ? (int)length
+             : density >= 2048 ? 2048
+             : density >= 1024 ? 1024
+             : 512;
     }
 }

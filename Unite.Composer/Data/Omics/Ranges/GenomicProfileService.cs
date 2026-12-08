@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Unite.Composer.Clients.Ensembl.Configuration.Options;
 using Unite.Composer.Data.Omics.Ranges.Models;
 using Unite.Data.Context;
 using Unite.Data.Entities.Omics;
@@ -16,12 +17,14 @@ namespace Unite.Composer.Data.Omics.Ranges;
 
 public class GenomicProfileService
 {
+    private readonly ChromosomesService _chromosomesService;
     private readonly GenomicRangesFilterService _rangesService;
     private readonly IMemoryCache _memoryCache;
     private readonly IDbContextFactory<DomainDbContext> _dbContextFactory;
 
-    public GenomicProfileService(IDbContextFactory<DomainDbContext> dbContextFactory, IMemoryCache memoryCache)
+    public GenomicProfileService(IDbContextFactory<DomainDbContext> dbContextFactory, IMemoryCache memoryCache, IEnsemblOptions ensemblOptions)
     {
+        _chromosomesService = new ChromosomesService(ensemblOptions, memoryCache);
         _rangesService = new GenomicRangesFilterService();
         _dbContextFactory = dbContextFactory;
         _memoryCache = memoryCache;
@@ -31,7 +34,8 @@ public class GenomicProfileService
     {
         // TODO: Use memory cache to store genes and proteins data.
         // TODO: User memory cache to store gene expressions and protein expressions data for shorter time.
-        var ranges = _rangesService.GetRanges(filterCriteria).ToArray();
+        var chromosomes = await _chromosomesService.GetAll();
+        var ranges = _rangesService.GetRanges(filterCriteria, chromosomes).ToArray();
         
         var startChr = ranges.Min(range => range.Chr);
         var start = ranges.Where(range => range.Chr == startChr).Min(range => range.Start);
@@ -43,6 +47,7 @@ public class GenomicProfileService
 
         var profile = new GenomicRangesData(ranges)
         {
+            Chromosomes = chromosomes.Where(chromosome => chromosome.Chr >= startChr && chromosome.Chr <= endChr).ToArray(),
             HasSms = HasSms(specimenId),
             HasCnvs = HasCnvs(specimenId),
             HasSvs = HasSvs(specimenId),

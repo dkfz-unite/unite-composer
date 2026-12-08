@@ -155,7 +155,11 @@ Genomic range filter [criteria]().
 ```
 
 ### Resources
-- Genomic profile data.
+- Genomic profile data. Chromosome lengths follow the installation's genome
+  build (`UNITE_GENOME_BUILD`) and are loaded from Ensembl Data once, then kept
+  in memory. `chromosomes` lists the chromosomes of the requested window with
+  their number (`c`), length (`l`) and centromere start and end (`cen`), which
+  separates the short (p) and long (q) arms.
 
 ### Responses
 - `200` - request was processed successfully
@@ -163,6 +167,7 @@ Genomic range filter [criteria]().
 - `401` - missing JWT token
 - `403` - missing required permissions
 - `404` - specimen not found
+- `500` - unexpected error, including Ensembl Data being unavailable
 
 
 ## POST: [api/specimen/{id}/data](http://localhost:5002/api/specimen/1/data)

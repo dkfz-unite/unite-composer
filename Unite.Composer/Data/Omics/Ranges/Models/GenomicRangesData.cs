@@ -5,6 +5,7 @@ namespace Unite.Composer.Data.Omics.Ranges.Models;
 public class GenomicRangesData
 {
 	public IEnumerable<GenomicRange> Ranges { get; set; }
+	public IEnumerable<ChromosomeData> Chromosomes { get; set; }
 	public IEnumerable<GenesData> Genes { get; set; }
 	public IEnumerable<ProteinsData> Prots { get; set; }
 	public IEnumerable<ProteinsData> Proteins { get; set; }
