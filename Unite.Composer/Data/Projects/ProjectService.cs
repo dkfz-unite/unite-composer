@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Unite.Composer.Clients.DonorFeed;
 using Unite.Composer.Clients.Identity;
+using Unite.Composer.Data.Access;
 using Unite.Data.Context;
 using Unite.Data.Context.Repositories;
 using Unite.Data.Entities;
@@ -15,14 +16,17 @@ public class ProjectService
     private readonly ProjectsRepository _projectRepository;
     private readonly DonorFeedApiClient _donorFeedApiClient;
     private readonly IdentityServiceApiClient _identityServiceApiClient;
+    private readonly UserAccessService _userAccessService;
     
     public ProjectService(IDbContextFactory<DomainDbContext> dbContextFactory, 
         DonorFeedApiClient donorFeedApiClient, 
-        IdentityServiceApiClient identityServiceApiClient)
+        IdentityServiceApiClient identityServiceApiClient,
+        UserAccessService userAccessService)
     {
         _dbContextFactory = dbContextFactory;
         _donorFeedApiClient = donorFeedApiClient;
         _identityServiceApiClient = identityServiceApiClient;
+        _userAccessService = userAccessService;
         _projectRepository = new ProjectsRepository(dbContextFactory);
         _dataUserRepository = new DataUserRepository(dbContextFactory);
     }
@@ -38,6 +42,8 @@ public class ProjectService
             throw new KeyNotFoundException("Cannot load Project");
         
         var projectUser = await AssignToProject(dataUsers.Select(dataUser => dataUser.Id).ToArray(), project.Id);
+
+        _userAccessService.Reset();
 
         await _donorFeedApiClient.IndexProject(project.Id);
         
@@ -55,6 +61,8 @@ public class ProjectService
             throw new KeyNotFoundException("Cannot load Project");
         
         await RemoveFromProject(dataUsers.Select(dataUser => dataUser.Id).ToArray(), project.Id);
+
+        _userAccessService.Reset();
         
         await _donorFeedApiClient.IndexProject(project.Id);
     }
@@ -93,6 +101,8 @@ public class ProjectService
         project.IsPublic = isPublic;
         
         await SaveProject(project);
+
+        _userAccessService.Reset();
         
         await _donorFeedApiClient.IndexProject(project.Id);
     }

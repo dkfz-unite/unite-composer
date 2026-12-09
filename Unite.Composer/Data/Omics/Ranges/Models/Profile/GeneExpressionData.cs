@@ -29,14 +29,11 @@ public class GeneExpressionData : RangeData
 
     public GeneExpressionData(int[] range, IEnumerable<Unite.Data.Entities.Omics.Analysis.Rna.GeneExpression> expressions) : base(range)
     {
-        foreach (var expression in expressions)
-        {
-            var reads = Math.Round(expressions.Average(expression => expression.Raw));
-            var tpm = Math.Round(expressions.Average(expression => expression.TPM));
-            var fpkm = Math.Round(expressions.Average(expression => expression.FPKM));
+        var reads = Math.Round(expressions.Average(expression => expression.Raw));
+        var tpm = Math.Round(expressions.Average(expression => expression.TPM));
+        var fpkm = Math.Round(expressions.Average(expression => expression.FPKM));
 
-            Reads = [reads, tpm, fpkm];
-        }
+        Reads = [reads, tpm, fpkm];
     }
 }
 
