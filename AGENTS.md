@@ -96,7 +96,7 @@ and its linked pages. Read those first. Developer-specific notes:
 | New domain endpoint | `Controllers/Domain/<Type>/`, following the `<Type>Controller` (single) / `<Type>sController` (collection) split |
 | Download options (data types) | `Unite.Composer.Download/Models/DataTypesCriteria.cs`, repositories, `Services/Tsv/DownloadService.cs`; portal `_shared/components/download/DownloadForm.vue` |
 | TSV download columns | `Unite.Composer.Download/Services/Tsv/Mapping` |
-| Genomic profile (data per genome bin) | `Unite.Composer/Data/Omics/Ranges` (`GenomicProfileService`, `GenomicRangesFilterService`, `ChromosomesService` for chromosome lengths and centromeres from Ensembl Data, cached without expiry; genes and one protein per gene cached for 5 minutes), `SpecimenController` `{id}/profile`; portal `visualization/profile` |
+| Genomic profile (data per genome bin) | `Unite.Composer/Data/Omics/Ranges` (`GenomicProfileService`, `GenomicRangesFilterService`, `ChromosomesService` for chromosome lengths and centromeres from Ensembl Data, cached without expiry; genes and one protein per gene cached for 5 minutes; `RangeEntries` groups each track's entries by bin with binary search, so placing stays linear; further speed-up ideas in dkfz-unite/unite-tracking#117), `SpecimenController` `{id}/profile`; portal `visualization/profile` |
 | Submission review | `Unite.Composer/Admin/Services/SubmissionsService.cs` |
 | Saved datasets | `Unite.Composer/Data/Datasets` and `Controllers/Data/Datasets` |
 | Project users / visibility | `Unite.Composer/Data/Projects/ProjectService.cs`, `Controllers/Domain/Projects` |
