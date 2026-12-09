@@ -20,15 +20,21 @@ public class ProteinsData : RangeData
 public class Protein
 {
     public string Id { get; set; }
+    public string StableId { get; set; }
+    public string Accession { get; set; }
+    public string Gene { get; set; }
     public string Position { get; set; }
-    public string Symbol { get; set; }
+    public bool Strand { get; set; }
     public int Length { get; set; }
 
     public Protein(Unite.Data.Entities.Omics.Protein protein)
     {
         Id = $"{protein.Id}";
+        StableId = protein.StableId;
+        Accession = protein.AccessionId;
+        Gene = protein.Transcript.Gene.Symbol;
         Position = $"{protein.ChromosomeId.ToDefinitionString()}:{protein.Start}-{protein.End}";
-        Symbol = protein.Symbol;
+        Strand = protein.Strand.Value;
         Length = protein.Length.Value;
     }
 }

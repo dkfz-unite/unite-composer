@@ -12,6 +12,7 @@ public class EnsemblApiClient
     private const string _genesUrl = @"/genes";
     private const string _transcriptsUrl = @"/transcripts";
     private const string _proteinsUrl = @"/proteins";
+    private const string _chromosomesUrl = @"/chromosomes";
 
     private readonly IEnsemblOptions _options;
 
@@ -146,6 +147,21 @@ public class EnsemblApiClient
         return resources.ToArray();
     }
 
+    /// <summary>
+    /// Gets chromosomes of the installation's genome build with their lengths and centromeres.
+    /// </summary>
+    /// <returns>Array of chromosomes ordered from 1 to MT.</returns>
+    public async Task<ChromosomeResource[]> GetChromosomes()
+    {
+        using var httpClient = new JsonHttpClient(_options.Host);
+
+        var url = $"{GetRootUrl()}{_chromosomesUrl}";
+
+        var resources = await httpClient.GetAsync<ChromosomeResource[]>(url);
+
+        return resources;
+    }
+
 
     private string GetArguments(bool length, bool expand)
     {
@@ -160,9 +176,14 @@ public class EnsemblApiClient
 
     private string GetUrl<T>() where T : LookupResource
     {
-        var root = $"/api/grch{_options.Grch}";
+        var root = GetRootUrl();
 
         return typeof(T) == typeof(ProteinResource) ? $"{root}{_proteinsUrl}"
              : throw new NotImplementedException();
+    }
+
+    private string GetRootUrl()
+    {
+        return $"/api/grch{_options.Grch}";
     }
 }

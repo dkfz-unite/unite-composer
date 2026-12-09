@@ -20,7 +20,7 @@ Keep common rules in `.github`; keep component details in this repository.
 
 ## Composer
 
-Status: reviewed with the owner (2026-10-07). Defects are tracked in Jira; see
+Status: reviewed with the owner (2026-10-07). Defects are tracked in `dkfz-unite/unite-tracking`; see
 [Known issues](#known-issues).
 
 Composer is the portal's read API for integrated data. It exposes search, single
@@ -96,11 +96,12 @@ and its linked pages. Read those first. Developer-specific notes:
 | New domain endpoint | `Controllers/Domain/<Type>/`, following the `<Type>Controller` (single) / `<Type>sController` (collection) split |
 | Download options (data types) | `Unite.Composer.Download/Models/DataTypesCriteria.cs`, repositories, `Services/Tsv/DownloadService.cs`; portal `_shared/components/download/DownloadForm.vue` |
 | TSV download columns | `Unite.Composer.Download/Services/Tsv/Mapping` |
-| Genomic profile (data per genome bin) | `Unite.Composer/Data/Omics/Ranges` (`GenomicProfileService`, `GenomicRangesFilterService`), `SpecimenController` `{id}/profile`; portal `visualization/profile` |
+| Genomic profile (data per genome bin) | `Unite.Composer/Data/Omics/Ranges` (`GenomicProfileService`, `GenomicRangesFilterService`, `ChromosomesService` for chromosome lengths and centromeres from Ensembl Data, cached without expiry; genes and one protein per gene cached for 5 minutes; `RangeEntries` groups each track's entries by bin with binary search, so placing stays linear; further speed-up ideas in dkfz-unite/unite-tracking#117), `SpecimenController` `{id}/profile`; portal `visualization/profile` |
 | Submission review | `Unite.Composer/Admin/Services/SubmissionsService.cs` |
 | Saved datasets | `Unite.Composer/Data/Datasets` and `Controllers/Data/Datasets` |
 | Project users / visibility | `Unite.Composer/Data/Projects/ProjectService.cs`, `Controllers/Domain/Projects` |
 | Protein mutation plot (lolliplot) | `Unite.Composer/Visualization/Lolliplot`, `Controllers/Visualization/LolliplotController.cs` |
+| Access check for single entries outside search (profile, drug screening) | `Unite.Composer/Data/Access/UserAccessService.cs` (singleton; SQL via `UserRepository` in unite-data, per-user cache cleared by `ProjectService` and `DataUserService`) |
 | Specimen drug screening data | `Unite.Composer/Data/Specimens/DrugScreeningService.cs`, `SpecimenController` `{id}/drugs` |
 
 The genomic profile, downloads and availability flags are described in
@@ -115,7 +116,7 @@ through the Vite UI.
 ### Shared libraries
 
 `Unite.Composer` and `Unite.Composer.Download` both pin `Unite.Data.Context` at
-12.11.0. Keep both projects on the same version.
+12.12.0 (the first version with `UserRepository`, used by `UserAccessService`). Keep both projects on the same version.
 `Unite.Cache` is pinned at 1.0.3 (latest 1.3.0). Versions across consumers are
 in the [Repository map](../unite-meta/docs/repository-map.md#package-versions-per-consumer).
 Commented `ProjectReference` entries for `unite-data` and `unite-indices` support
@@ -131,7 +132,7 @@ to `unite-essentials-http` is planned, not done.
 
 ### Known issues
 
-Defects are tracked in the private Jira, not here; see the shared
-[Track defects](../unite-meta/AGENTS.md#track-defects). Check Jira before
+Defects are tracked in the private `dkfz-unite/unite-tracking`, not here; see the shared
+[Track defects](../unite-meta/AGENTS.md#track-defects). Search it before
 changing dataset or project endpoints.
 

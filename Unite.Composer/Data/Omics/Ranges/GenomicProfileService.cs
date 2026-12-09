@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Unite.Composer.Clients.Ensembl.Configuration.Options;
 using Unite.Composer.Data.Omics.Ranges.Models;
 using Unite.Data.Context;
 using Unite.Data.Entities.Omics;
@@ -16,12 +17,19 @@ namespace Unite.Composer.Data.Omics.Ranges;
 
 public class GenomicProfileService
 {
+    /// <summary>
+    /// Part of a chromosome arm (gain + loss + neutral) a CNV profile has to cover to be shown.
+    /// </summary>
+    private const double MinCnvProfileCoverage = 0.9;
+
+    private readonly ChromosomesService _chromosomesService;
     private readonly GenomicRangesFilterService _rangesService;
     private readonly IMemoryCache _memoryCache;
     private readonly IDbContextFactory<DomainDbContext> _dbContextFactory;
 
-    public GenomicProfileService(IDbContextFactory<DomainDbContext> dbContextFactory, IMemoryCache memoryCache)
+    public GenomicProfileService(IDbContextFactory<DomainDbContext> dbContextFactory, IMemoryCache memoryCache, IEnsemblOptions ensemblOptions)
     {
+        _chromosomesService = new ChromosomesService(ensemblOptions, memoryCache);
         _rangesService = new GenomicRangesFilterService();
         _dbContextFactory = dbContextFactory;
         _memoryCache = memoryCache;
@@ -31,7 +39,8 @@ public class GenomicProfileService
     {
         // TODO: Use memory cache to store genes and proteins data.
         // TODO: User memory cache to store gene expressions and protein expressions data for shorter time.
-        var ranges = _rangesService.GetRanges(filterCriteria).ToArray();
+        var chromosomes = await _chromosomesService.GetAll();
+        var ranges = _rangesService.GetRanges(filterCriteria, chromosomes).ToArray();
         
         var startChr = ranges.Min(range => range.Chr);
         var start = ranges.Where(range => range.Chr == startChr).Min(range => range.Start);
@@ -41,23 +50,27 @@ public class GenomicProfileService
 
         ranges.ForEach(range => range.Index = index++);
 
+        var hasCnvs = HasCnvs(specimenId);
+
         var profile = new GenomicRangesData(ranges)
         {
+            Chromosomes = chromosomes.Where(chromosome => chromosome.Chr >= startChr && chromosome.Chr <= endChr).ToArray(),
             HasSms = HasSms(specimenId),
-            HasCnvs = HasCnvs(specimenId),
+            HasCnvs = hasCnvs,
+            HasCnvps = !hasCnvs && HasCnvProfiles(specimenId),
             HasSvs = HasSvs(specimenId),
             HasExps = HasGeneExpressions(specimenId),
-            // HasProts = HasProteinExpressions(specimenId)
+            HasPexps = HasProteinExpressions(specimenId)
         };
 
         await Task.WhenAll(
             LoadGenes(startChr, start, endChr, end, ranges[0].Length).ContinueWith(task => profile.Genes = GetGenesData(task.Result, ref ranges)),
-            // LoadProteins(startChr, start, endChr, end, ranges[0].Length).ContinueWith(task => profile.Prots = GetProteinsData(task.Result, ref ranges)),
+            LoadProteins(startChr, start, endChr, end, ranges[0].Length).ContinueWith(task => profile.Prots = GetProteinsData(task.Result, ref ranges)),
             LoadSms(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Sms = GetSmsData(task.Result, ref ranges)),
-            LoadCnvs(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Cnvs = GetCnvsData(task.Result, ref ranges)),
+            LoadCnvsOrProfiles(profile, specimenId, startChr, start, endChr, end, ranges),
             LoadSvs(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Svs = GetSvsData(task.Result, ref ranges)),
-            LoadGeneExpressions(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Exps = GetGeneExpressionsData(task.Result, ref ranges))
-            // LoadProteinExpressions(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Pexps = GetProteinExpressionsData(task.Result, ref ranges))
+            LoadGeneExpressions(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Exps = GetGeneExpressionsData(task.Result, ref ranges)),
+            LoadProteinExpressions(specimenId, startChr, start, endChr, end).ContinueWith(task => profile.Pexps = GetProteinExpressionsData(task.Result, ref ranges))
         );
 
         return profile;
@@ -67,18 +80,11 @@ public class GenomicProfileService
     private static Models.Profile.GenesData[] GetGenesData(in Gene[] genes, ref GenomicRange[] ranges)
     {
         var data = new Dictionary<int, Models.Profile.GenesData>();
-        
+        var genesByRange = RangeEntries.Group(ranges, genes, gene => (gene.ChromosomeId, gene.Start, gene.End));
+
         foreach (var range in ranges)
         {
-            var rangeGenes = genes.Where(gene =>
-                gene.ChromosomeId == (Chromosome)range.Chr &&
-                ((gene.End >= range.Start && gene.End <= range.End) ||
-                (gene.Start >= range.Start && gene.Start <= range.End) ||
-                (gene.Start >= range.Start && gene.End <= range.End) ||
-                (gene.Start <= range.Start && gene.End >= range.End))
-            );
-
-            var gene = rangeGenes.FirstOrDefault();
+            var gene = genesByRange[range.Index].FirstOrDefault();
 
             if (gene != null)
             {
@@ -103,18 +109,11 @@ public class GenomicProfileService
     private static Models.Profile.ProteinsData[] GetProteinsData(in Protein[] proteins, ref GenomicRange[] ranges)
     {
         var data = new Dictionary<int, Models.Profile.ProteinsData>();
-        
+        var proteinsByRange = RangeEntries.Group(ranges, proteins, protein => (protein.ChromosomeId, protein.Start, protein.End));
+
         foreach (var range in ranges)
         {
-            var rangeProteins = proteins.Where(protein =>
-                protein.ChromosomeId == (Chromosome)range.Chr &&
-                ((protein.End >= range.Start && protein.End <= range.End) ||
-                (protein.Start >= range.Start && protein.Start <= range.End) ||
-                (protein.Start >= range.Start && protein.End <= range.End) ||
-                (protein.Start <= range.Start && protein.End >= range.End))
-            );
-
-            var protein = rangeProteins.FirstOrDefault();
+            var protein = proteinsByRange[range.Index].FirstOrDefault();
 
             if (protein != null)
             {
@@ -139,19 +138,15 @@ public class GenomicProfileService
     private static Models.Profile.SmsData[] GetSmsData(in SM.Variant[] variants, ref GenomicRange[] ranges)
     {
         var data = new List<Models.Profile.SmsData>();
-        
+        var variantsByRange = RangeEntries.Group(ranges, variants, variant => (variant.ChromosomeId, variant.Start, variant.End));
+
         foreach (var range in ranges)
         {
-            var rangeVariants = variants.Where(variant =>
-                variant.ChromosomeId == (Chromosome)range.Chr &&
-                ((variant.End >= range.Start && variant.End <= range.End) ||
-                (variant.Start >= range.Start && variant.Start <= range.End) ||
-                (variant.Start <= range.Start && variant.End >= range.End))
-            ).ToArray();
+            var rangeVariants = variantsByRange[range.Index];
 
-            if (rangeVariants.Length > 1)
+            if (rangeVariants.Count > 1)
                 data.Add(new Models.Profile.SmsData([range.Index, range.Index], rangeVariants));
-            else if (rangeVariants.Length == 1)
+            else if (rangeVariants.Count == 1)
                 data.Add(new Models.Profile.SmsData([range.Index, range.Index], rangeVariants[0]));
         }
 
@@ -161,15 +156,11 @@ public class GenomicProfileService
     public static Models.Profile.CnvsData[] GetCnvsData(in CNV.Variant[] variants, ref GenomicRange[] ranges)
     {
         var data = new Dictionary<int, Models.Profile.CnvsData>();
+        var variantsByRange = RangeEntries.Group(ranges, variants, variant => (variant.ChromosomeId, variant.Start, variant.End));
 
         foreach (var range in ranges)
         {
-            var rangeVariants = variants.Where(variant =>
-                variant.ChromosomeId == (Chromosome)range.Chr &&
-                ((variant.End >= range.Start && variant.End <= range.End) ||
-                (variant.Start >= range.Start && variant.Start <= range.End) ||
-                (variant.Start <= range.Start && variant.End >= range.End))
-            );
+            var rangeVariants = variantsByRange[range.Index];
 
             var variant = rangeVariants.FirstOrDefault(variant => variant.TypeId == CNV.Enums.CnvType.Loss) ??
                           rangeVariants.FirstOrDefault(variant => variant.TypeId == CNV.Enums.CnvType.Gain) ??
@@ -196,18 +187,72 @@ public class GenomicProfileService
         return data.Values.ToArrayOrNull();
     }
 
-    private static Models.Profile.SvsData[] GetSvsData(in SV.Variant[] variants, ref GenomicRange[] ranges)
+    /// <summary>
+    /// Fills each range with the CNV profile of the chromosome arm containing the range's middle.
+    /// Ranges in the centromere have no arm.
+    /// </summary>
+    private static Models.Profile.CnvpsData[] GetCnvProfilesData(in CNV.Profile[] profiles, IEnumerable<ChromosomeData> chromosomes, ref GenomicRange[] ranges)
     {
-        var data = new Dictionary<int, Models.Profile.SvsData>();
+        var data = new Dictionary<int, Models.Profile.CnvpsData>();
 
         foreach (var range in ranges)
         {
-            var rangeVariants = variants.Where(variant =>
-                variant.ChromosomeId == (Chromosome)range.Chr &&
-                ((variant.End >= range.Start && variant.End <= range.End) ||
-                (variant.OtherStart >= range.Start && variant.OtherStart <= range.End) ||
-                (variant.End <= range.Start && variant.OtherStart >= range.End))
+            var chromosome = chromosomes.FirstOrDefault(chromosome => chromosome.Chr == range.Chr);
+            var arm = GetArm(chromosome, range);
+
+            if (arm == null)
+                continue;
+
+            var profile = profiles.FirstOrDefault(profile =>
+                profile.ChromosomeId == (Chromosome)range.Chr &&
+                profile.ChromosomeArmId == arm
             );
+
+            if (profile != null)
+            {
+                var exists = data.TryGetValue(profile.Id, out var cnvpData);
+
+                if (!exists)
+                {
+                    cnvpData = new Models.Profile.CnvpsData([range.Index, range.Index], profile);
+
+                    data.Add(profile.Id, cnvpData);
+                }
+                else
+                {
+                    cnvpData.Range[1] = range.Index;
+                }
+            }
+        }
+
+        return data.Values.ToArrayOrNull();
+    }
+
+    private static ChromosomeArm? GetArm(ChromosomeData chromosome, GenomicRange range)
+    {
+        if (chromosome?.Centromere == null)
+            return null;
+
+        var middle = range.Start + (range.End - range.Start) / 2;
+
+        if (middle < chromosome.Centromere[0])
+            return ChromosomeArm.P;
+
+        if (middle > chromosome.Centromere[1])
+            return ChromosomeArm.Q;
+
+        return null;
+    }
+
+    private static Models.Profile.SvsData[] GetSvsData(in SV.Variant[] variants, ref GenomicRange[] ranges)
+    {
+        var data = new Dictionary<int, Models.Profile.SvsData>();
+        // An SV spans from its end to the other breakpoint's start.
+        var variantsByRange = RangeEntries.Group(ranges, variants, variant => (variant.ChromosomeId, variant.End, variant.OtherStart));
+
+        foreach (var range in ranges)
+        {
+            var rangeVariants = variantsByRange[range.Index];
 
             var variant = rangeVariants.FirstOrDefault(variant => variant.TypeId == SV.Enums.SvType.ITX) ??
                           rangeVariants.FirstOrDefault(variant => variant.TypeId == SV.Enums.SvType.CTX) ??
@@ -241,20 +286,15 @@ public class GenomicProfileService
     private static Models.Profile.GeneExpressionData[] GetGeneExpressionsData(in GeneExpression[] expressions, ref GenomicRange[] ranges)
     {
         var data = new List<Models.Profile.GeneExpressionData>();
+        var expressionsByRange = RangeEntries.Group(ranges, expressions, expression => (expression.Entity.ChromosomeId, expression.Entity.Start, expression.Entity.End));
 
         foreach (var range in ranges)
         {
-            var rangeExpressions = expressions.Where(expression =>
-                expression.Entity.ChromosomeId == (Chromosome)range.Chr &&
-                ((expression.Entity.End >= range.Start && expression.Entity.End <= range.End) ||
-                (expression.Entity.Start >= range.Start && expression.Entity.Start <= range.End) ||
-                (expression.Entity.Start >= range.Start && expression.Entity.End <= range.End) ||
-                (expression.Entity.Start <= range.Start && expression.Entity.End >= range.End))
-            ).ToArray();
+            var rangeExpressions = expressionsByRange[range.Index];
 
-            if (rangeExpressions.Length > 1)
+            if (rangeExpressions.Count > 1)
                 data.Add(new Models.Profile.GeneExpressionData([range.Index, range.Index], rangeExpressions));
-            else if (rangeExpressions.Length == 1)
+            else if (rangeExpressions.Count == 1)
                 data.Add(new Models.Profile.GeneExpressionData([range.Index, range.Index], rangeExpressions[0]));
         }
 
@@ -264,20 +304,15 @@ public class GenomicProfileService
     private static Models.Profile.ProteinExpressionData[] GetProteinExpressionsData(in ProteinExpression[] expressions, ref GenomicRange[] ranges)
     {
         var data = new List<Models.Profile.ProteinExpressionData>();
+        var expressionsByRange = RangeEntries.Group(ranges, expressions, expression => (expression.Entity.ChromosomeId, expression.Entity.Start, expression.Entity.End));
 
         foreach (var range in ranges)
         {
-            var rangeExpressions = expressions.Where(expression =>
-                expression.Entity.ChromosomeId == (Chromosome)range.Chr &&
-                ((expression.Entity.End >= range.Start && expression.Entity.End <= range.End) ||
-                (expression.Entity.Start >= range.Start && expression.Entity.Start <= range.End) ||
-                (expression.Entity.Start >= range.Start && expression.Entity.End <= range.End) ||
-                (expression.Entity.Start <= range.Start && expression.Entity.End >= range.End))
-            ).ToArray();
+            var rangeExpressions = expressionsByRange[range.Index];
 
-            if (rangeExpressions.Length > 1)
+            if (rangeExpressions.Count > 1)
                 data.Add(new Models.Profile.ProteinExpressionData([range.Index, range.Index], rangeExpressions));
-            else if (rangeExpressions.Length == 1)
+            else if (rangeExpressions.Count == 1)
                 data.Add(new Models.Profile.ProteinExpressionData([range.Index, range.Index], rangeExpressions[0]));
         }
 
@@ -310,13 +345,37 @@ public class GenomicProfileService
 
     private async Task<Protein[]> LoadProteins(int startChr, int start, int endChr, int end, int length)
     {
-        using var dbContext = _dbContextFactory.CreateDbContext();
+        var proteins = _memoryCache.Get<Protein[]>("proteins");
 
-        return await dbContext.Set<Protein>()
-            .AsNoTracking()
+        if (proteins == null)
+        {
+            proteins = await LoadGeneProteins();
+            _memoryCache.Set("proteins", proteins, TimeSpan.FromMinutes(5));
+        }
+
+        return proteins
             .Where(protein => (int)protein.ChromosomeId >= startChr && (int)protein.ChromosomeId <= endChr)
             .Where(protein => protein.End - protein.Start + 1 >= length)
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Loads one protein per gene: the protein of the gene's canonical transcript, otherwise the first one.
+    /// </summary>
+    private async Task<Protein[]> LoadGeneProteins()
+    {
+        using var dbContext = _dbContextFactory.CreateDbContext();
+
+        var proteins = await dbContext.Set<Protein>()
+            .AsNoTracking()
+            .Include(protein => protein.Transcript.Gene)
+            .Where(protein => protein.Transcript.GeneId != null)
             .ToArrayAsync();
+
+        return proteins
+            .GroupBy(protein => protein.Transcript.GeneId)
+            .Select(gene => gene.FirstOrDefault(protein => protein.Transcript.IsCanonical == true) ?? gene.MinBy(protein => protein.Id))
+            .ToArray();
     }
 
     private async Task<SM.Variant[]> LoadSms(int specimenId, int startChr, int start, int endChr, int end)
@@ -344,6 +403,32 @@ public class GenomicProfileService
             .Where(entry => entry.Sample.SpecimenId == specimenId)
             .Where(entry => (int)entry.Entity.ChromosomeId >= startChr && (int)entry.Entity.ChromosomeId <= endChr)
             .Select(entry => entry.Entity)
+            .ToArrayAsync();
+    }
+
+    private async Task LoadCnvsOrProfiles(GenomicRangesData profile, int specimenId, int startChr, int start, int endChr, int end, GenomicRange[] ranges)
+    {
+        if (profile.HasCnvs)
+        {
+            var variants = await LoadCnvs(specimenId, startChr, start, endChr, end);
+            profile.Cnvs = GetCnvsData(variants, ref ranges);
+        }
+        else if (profile.HasCnvps)
+        {
+            var profiles = await LoadCnvProfiles(specimenId, startChr, endChr);
+            profile.Cnvps = GetCnvProfilesData(profiles, profile.Chromosomes, ref ranges);
+        }
+    }
+
+    private async Task<CNV.Profile[]> LoadCnvProfiles(int specimenId, int startChr, int endChr)
+    {
+        using var dbContext = _dbContextFactory.CreateDbContext();
+
+        return await dbContext.Set<CNV.Profile>()
+            .AsNoTracking()
+            .Where(profile => profile.Sample.SpecimenId == specimenId)
+            .Where(profile => (int)profile.ChromosomeId >= startChr && (int)profile.ChromosomeId <= endChr)
+            .Where(profile => profile.Gain + profile.Loss + profile.Neutral >= MinCnvProfileCoverage)
             .ToArrayAsync();
     }
 
@@ -381,7 +466,7 @@ public class GenomicProfileService
 
         return await dbContext.Set<ProteinExpression>()
             .AsNoTracking()
-            .Include(expression => expression.Entity)
+            .Include(expression => expression.Entity.Transcript.Gene)
             .Where(expression => expression.Sample.SpecimenId == specimenId)
             .Where(expression => (int)expression.Entity.ChromosomeId >= startChr && (int)expression.Entity.ChromosomeId <= endChr)
             .ToArrayAsync();
@@ -403,6 +488,15 @@ public class GenomicProfileService
         return dbContext.Set<CNV.VariantEntry>()
             .AsNoTracking()
             .Any(entry => entry.Sample.SpecimenId == specimenId);
+    }
+
+    private bool HasCnvProfiles(int specimenId)
+    {
+        using var dbContext = _dbContextFactory.CreateDbContext();
+
+        return dbContext.Set<CNV.Profile>()
+            .AsNoTracking()
+            .Any(profile => profile.Sample.SpecimenId == specimenId);
     }
 
     private bool HasSvs(int specimenId)

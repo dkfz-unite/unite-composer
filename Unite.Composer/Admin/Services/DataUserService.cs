@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Unite.Composer.Clients.DonorFeed;
+using Unite.Composer.Data.Access;
 using Unite.Data.Context;
 using Unite.Data.Context.Repositories;
 using Unite.Data.Entities;
@@ -12,10 +13,12 @@ public class DataUserService
     private readonly DataUserRepository _dataUserRepository;
     private readonly DonorFeedApiClient _donorFeedApiClient;
     private readonly IDbContextFactory<DomainDbContext> _dbContextFactory;
+    private readonly UserAccessService _userAccessService;
     
-    public DataUserService(IDbContextFactory<DomainDbContext> dbContextFactory, DonorFeedApiClient donorFeedApiClient)
+    public DataUserService(IDbContextFactory<DomainDbContext> dbContextFactory, DonorFeedApiClient donorFeedApiClient, UserAccessService userAccessService)
     {
         _dbContextFactory = dbContextFactory;
+        _userAccessService = userAccessService;
         _donorFeedApiClient = donorFeedApiClient;
         _dataUserRepository = new DataUserRepository(dbContextFactory);
     }
@@ -31,6 +34,8 @@ public class DataUserService
         var projectIds = await LoadProjectIds(dataUserIds);
 
         await DeleteDataUsers(dataUserIds);
+
+        _userAccessService.Reset();
 
         foreach (var projectId in projectIds)
             await _donorFeedApiClient.IndexProject(projectId);

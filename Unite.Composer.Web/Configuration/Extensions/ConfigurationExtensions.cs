@@ -4,6 +4,7 @@ using Unite.Composer.Clients.DonorFeed;
 using Unite.Composer.Clients.Ensembl.Configuration.Options;
 using Unite.Composer.Clients.Identity;
 using Unite.Composer.Data;
+using Unite.Composer.Data.Access;
 using Unite.Composer.Data.Datasets;
 using Unite.Composer.Data.Omics;
 using Unite.Composer.Data.Omics.Ranges;
@@ -50,6 +51,7 @@ public static class ConfigurationExtensions
 
         services.AddTsvDownload();
 
+        services.AddSingleton<UserAccessService>();
         services.AddTransient<GenomicProfileService>();
         services.AddTransient<ProteinPlotDataService>();
     }
