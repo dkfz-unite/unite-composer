@@ -118,10 +118,11 @@ through the Vite UI.
 
 ### Shared libraries
 
-`Unite.Composer` and `Unite.Composer.Download` both pin `Unite.Data.Context` at
-13.0.0 (.NET 11, EF Core 11; `UserRepository`, used by `UserAccessService`, exists since 12.12.0). Keep both projects on the same version.
-`Unite.Indices.Search` is pinned at 14.0.0 and `Unite.Cache` at 2.0.0 (MongoDB.Driver 3). Versions across consumers are
-in the [Repository map](../unite-meta/docs/repository-map.md#package-versions-per-consumer).
+`Unite.Composer` and `Unite.Composer.Download` both use `Unite.Data.Context`;
+keep both projects on the same version. Composer also uses
+`Unite.Indices.Search` and `Unite.Cache`; the project files hold the pinned
+versions. See the [Repository map](../unite-meta/docs/repository-map.md#package-versions)
+for how library and service versions relate.
 Commented `ProjectReference` entries for `unite-data` and `unite-indices` support
 local library development; do not commit them enabled (see
 [Developing shared libraries](../unite-meta/docs/deployment-and-development.md#developing-shared-libraries)).
