@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Unite.Composer.Download/Unite.Composer.Download.csproj" />
+  <Project Path="Unite.Composer.Web/Unite.Composer.Web.csproj" />
+  <Project Path="Unite.Composer/Unite.Composer.csproj" />
+</Solution>

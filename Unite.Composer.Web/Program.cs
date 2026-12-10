@@ -1,4 +1,3 @@
-using FluentValidation.AspNetCore;
 using Unite.Composer.Web.Mcp;
 using Unite.Composer.Web.Configuration.Extensions;
 
@@ -24,8 +23,6 @@ builder.Services.AddAuthorization(options => options.AddAuthorizationOptions());
 
 builder.Services.AddControllers(options => options.AddMvcOptions())
                 .AddJsonOptions(options => options.AddJsonOptions());
-
-builder.Services.AddFluentValidationAutoValidation();
 
 builder.Services.AddHttpContextAccessor();
 builder.AddSearchMcp();
