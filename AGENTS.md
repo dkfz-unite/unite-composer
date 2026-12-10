@@ -43,8 +43,11 @@ There are no test projects.
 
 ### Build and run
 
+All projects target .NET 11 (`net11.0`) and the Dockerfile uses the
+`aspnet:11.0`/`sdk:11.0` images, so local builds need the .NET 11 SDK.
+
 ```sh
-dotnet build Unite.Composer.sln
+dotnet build Unite.Composer.slnx
 dotnet run --project Unite.Composer.Web --launch-profile Unite.Composer.Web
 ```
 
@@ -116,8 +119,8 @@ through the Vite UI.
 ### Shared libraries
 
 `Unite.Composer` and `Unite.Composer.Download` both pin `Unite.Data.Context` at
-12.12.0 (the first version with `UserRepository`, used by `UserAccessService`). Keep both projects on the same version.
-`Unite.Cache` is pinned at 1.0.3 (latest 1.3.0). Versions across consumers are
+13.0.0 (.NET 11, EF Core 11; `UserRepository`, used by `UserAccessService`, exists since 12.12.0). Keep both projects on the same version.
+`Unite.Indices.Search` is pinned at 14.0.0 and `Unite.Cache` at 2.0.0 (MongoDB.Driver 3). Versions across consumers are
 in the [Repository map](../unite-meta/docs/repository-map.md#package-versions-per-consumer).
 Commented `ProjectReference` entries for `unite-data` and `unite-indices` support
 local library development; do not commit them enabled (see
